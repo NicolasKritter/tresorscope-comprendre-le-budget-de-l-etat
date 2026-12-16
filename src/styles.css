@@ -1,0 +1,98 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Geist', system-ui, sans-serif;
+
+  /* Two working weights: 400 and 500, 600 for rare emphasis (bold maps to 600) */
+  --font-weight-bold: 600;
+  --tracking-tight: -0.01em;
+  --tracking-wider: 0.01em;
+
+  /* Graphite ramp, replaces the blue-tinted slate */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e7e7e9;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #8e8e93;
+  --color-slate-500: #6b6b70;
+  --color-slate-600: #52525a;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-blue-700: #171717;
+  --color-slate-950: #0a0a0a;
+
+  /* Single accent: French blue. 700 = #000091 (accent, selection), 400 = #0055A4 (chart bars) */
+  --color-blue-50: #eef2fb;
+  --color-blue-100: #dbe6f5;
+  --color-blue-200: #b3cce8;
+  --color-blue-300: #5f94cc;
+  --color-blue-400: #0055a4;
+  --color-blue-500: #003d9c;
+  --color-blue-600: #0a0a9c;
+  --color-blue-700: #000091;
+  --color-blue-800: #00006e;
+  --color-blue-900: #00004d;
+
+  /* Radius scale 8 / 6 / 4 / 2 : card, control, inner item, tag */
+  --radius-xl: 6px;
+  --radius-lg: 4px;
+  --radius-md: 3px;
+  --radius-sm: 2px;
+  --radius-xs: 1px;
+
+  --color-hairline: rgb(23 23 23 / 0.1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button {
+  cursor: pointer;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-hairline);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    line-height: 18px;
+  }
+
+  button,
+  [role='button'] {
+    transition-timing-function: var(--ease-out-soft);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom subtle scrollbars for dense data tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

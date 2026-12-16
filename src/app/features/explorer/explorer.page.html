@@ -1,0 +1,905 @@
+<div class="space-y-6">
+  <!-- Top Controls Card -->
+  <section class="rounded-xl bg-white shadow-lg p-4">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <!-- Mode Tabs & Year -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+          <button type="button" (click)="setActiveTab('depenses')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="activeTab() === 'depenses'" [class.text-white]="activeTab() === 'depenses'"
+            [class.text-slate-600]="activeTab() !== 'depenses'">
+            <mat-icon class="text-[16px]! leading-none!">account_tree</mat-icon>
+            <span>Dépenses hiérarchisées</span>
+          </button>
+          <button type="button" (click)="setActiveTab('recettes')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="activeTab() === 'recettes'" [class.text-white]="activeTab() === 'recettes'"
+            [class.text-slate-600]="activeTab() !== 'recettes'">
+            <mat-icon class="text-[16px]! leading-none!">receipt_long</mat-icon>
+            <span>Lignes de recettes</span>
+          </button>
+          <button type="button" (click)="setActiveTab('protection_sociale')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-teal-700]="activeTab() === 'protection_sociale'"
+            [class.text-white]="activeTab() === 'protection_sociale'"
+            [class.text-slate-600]="activeTab() !== 'protection_sociale'">
+            <mat-icon class="text-[16px]! leading-none!">health_and_safety</mat-icon>
+            <span>Protection sociale</span>
+          </button>
+        </div>
+
+        @if (activeTab() !== 'protection_sociale') {
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+          @for (yr of budget.availableYears(); track yr) {
+          <button type="button" (click)="onYearChange(yr)"
+            class="rounded-md px-2.5 py-1.5   text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-white]="budget.selectedYear() === yr" [class.text-blue-400]="budget.selectedYear() === yr"
+            [class.text-slate-600]="budget.selectedYear() !== yr">
+            {{ yr }}
+          </button>
+          }
+        </div>
+        } @else {
+        <span class=" text-xs font-semibold text-teal-800 whitespace-nowrap">
+          Comptes DREES {{ budget.socialProtectionSummary().referenceYear }} · Hors PLF (sauf S13111)
+        </span>
+        }
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative w-full lg:w-80">
+        <mat-icon class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2  text-slate-400">
+          search
+        </mat-icon>
+        <input type="search" [value]="searchQuery()" (input)="onSearchInput($event)" [placeholder]="
+            activeTab() === 'protection_sociale'
+              ? 'Rechercher prestation, caisse, risque (AAH, RSA, CNAV...)'
+              : 'Rechercher mission, programme, impôt...'
+          " aria-label="Rechercher dans les lignes budgétaires"
+          class="h-10 w-full rounded-lg bg-slate-50 pl-9 pr-3 text-sm text-blue-400 placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-blue-600" />
+      </div>
+    </div>
+
+    <!-- Secondary filters row -->
+    @if (activeTab() === 'depenses') {
+    <div class="mt-3 flex flex-wrap items-center gap-3 border-t  pt-3">
+      <div class="inline-flex flex-wrap rounded-lg bg-slate-50 p-0.5">
+        @for (tb of budgetTypes; track tb) {
+        <button type="button" (click)="onBudgetTypeChange(tb)"
+          class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          [class.bg-blue-700]="budget.selectedBudgetType() === tb"
+          [class.text-white]="budget.selectedBudgetType() === tb"
+          [class.text-slate-600]="budget.selectedBudgetType() !== tb">
+          {{ tb === 'ALL' ? 'Tous' : tb }}
+        </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <label for="titre-filter" class="text-xs font-medium text-slate-500">Titre :</label>
+        <select id="titre-filter" [value]="selectedTitreFilter()" (change)="onTitreSelect($event)"
+          class="h-8 rounded-lg bg-white px-2.5 text-xs font-medium text-slate-800 focus:outline-2 focus:outline-blue-600">
+          <option value="ALL">Tous les titres (1 à 7)</option>
+          @for (t of titreOptions; track t.titre) {
+          <option [value]="t.titre">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+
+      <button type="button" (click)="budget.excludeRemboursements.update(toggleBool)"
+        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0"
+        [class.bg-blue-50]="budget.excludeRemboursements()" [class.text-blue-900]="budget.excludeRemboursements()"
+        [class.text-slate-600]="!budget.excludeRemboursements()">
+        <mat-icon class="text-[15px]! leading-none!">
+          {{ budget.excludeRemboursements() ? 'check_box' : 'check_box_outline_blank' }}
+        </mat-icon>
+        <span>Exclure RD</span>
+      </button>
+
+      @if (budget.selectedFilterCode()) {
+      <button type="button" (click)="budget.toggleFilterCode(null)"
+        class="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 whitespace-nowrap shrink-0">
+        <span>Filtre cockpit : {{ budget.selectedFilterCode() }}</span>
+        <mat-icon class="text-[14px]! leading-none!">close</mat-icon>
+      </button>
+      }
+
+      @if (activeSelectedMissionCode()) {
+      <button type="button" (click)="selectedMissionCode.set(null)"
+        class="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 whitespace-nowrap shrink-0">
+        <span>Mission : {{ activeSelectedMissionCode() }}</span>
+        <mat-icon class="text-[14px]! leading-none!">close</mat-icon>
+      </button>
+      }
+    </div>
+    } @else if (activeTab() === 'recettes') {
+    <div class="mt-3 flex flex-wrap items-center gap-2 border-t  pt-3">
+      @for (cat of receiptFilterTabs; track cat.id) {
+      <button type="button" (click)="onReceiptCategoryTab(cat.id)"
+        class="rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+        [class.bg-blue-700]="budget.selectedReceiptCategory() === cat.id"
+        [class.text-white]="budget.selectedReceiptCategory() === cat.id"
+        [class.bg-white]="budget.selectedReceiptCategory() !== cat.id"
+        [class.text-slate-700]="budget.selectedReceiptCategory() !== cat.id">
+        {{ cat.label }}
+      </button>
+      }
+
+      @if (activeSelectedReceiptLineKey()) {
+      <button type="button" (click)="selectedReceiptLineKey.set(null)"
+        class="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 whitespace-nowrap shrink-0">
+        <span>Ligne filtrée · Tout afficher</span>
+        <mat-icon class="text-[14px]! leading-none!">close</mat-icon>
+      </button>
+      }
+    </div>
+    } @else {
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t  pt-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+          <button type="button" (click)="socialViewMode.set('prestations')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="socialViewMode() === 'prestations'"
+            [class.text-white]="socialViewMode() === 'prestations'"
+            [class.text-slate-600]="socialViewMode() !== 'prestations'">
+            Arbre Risques &amp; Prestations
+          </button>
+          <button type="button" (click)="socialViewMode.set('regimes')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="socialViewMode() === 'regimes'" [class.text-white]="socialViewMode() === 'regimes'"
+            [class.text-slate-600]="socialViewMode() !== 'regimes'">
+            Caisses &amp; Régimes ({{ budget.socialProtectionSummary().regimes.length }})
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <label for="social-sector-filter" class="text-xs font-medium text-slate-500">Secteur :</label>
+          <select id="social-sector-filter" [value]="selectedSocialSector()" (change)="onSocialSectorSelect($event)"
+            class="h-8 rounded-lg bg-white px-2.5 text-xs font-medium text-slate-800 focus:outline-2 focus:outline-blue-600">
+            <option value="ALL">Tous les secteurs (S1)</option>
+            @for (sec of budget.socialProtectionSummary().sectors; track sec.code) {
+            <option [value]="sec.code">{{ sec.shortLabel }} ({{ sec.code }})</option>
+            }
+          </select>
+        </div>
+
+        <button type="button" (click)="excludeSocialEtat.update(toggleBool)"
+          [disabled]="selectedSocialSector() === 'S13111'"
+          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 disabled:opacity-40"
+          [class.bg-teal-50]="excludeSocialEtat()" [class.text-teal-900]="excludeSocialEtat()"
+          [class.text-slate-600]="!excludeSocialEtat()"
+          title="Déduire la part S13111 (État) déjà comptée dans le budget PLF">
+          <mat-icon class="text-[15px]! leading-none!">
+            {{ excludeSocialEtat() ? 'check_box' : 'check_box_outline_blank' }}
+          </mat-icon>
+          <span>Hors part État S13111 (−{{ fmtCompact(budget.socialProtectionSummary().etatShareTotal) }})</span>
+        </button>
+      </div>
+
+      @if (selectedSocialRiskCode()) {
+      <button type="button" (click)="selectedSocialRiskCode.set(null)"
+        class="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 whitespace-nowrap shrink-0">
+        <span>Risque : {{ selectedSocialRiskCode() }}</span>
+        <mat-icon class="text-[14px]! leading-none!">close</mat-icon>
+      </button>
+      }
+    </div>
+    }
+  </section>
+
+  <!-- Donut Distribution Chart Section -->
+  @if (activeTab() === 'depenses') {
+  <section aria-label="Répartition en anneau des dépenses" class="rounded-xl bg-white shadow-lg p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <mat-icon>donut_large</mat-icon>
+          <h2 class="text-base font-semibold tracking-tight text-slate-900">
+            Répartition des dépenses en anneau
+          </h2>
+        </div>
+        <p class="mt-0.5 text-xs text-slate-500">
+          @if (expenseDonutDimension() === 'mission') {
+          Ventilation par mission ({{ budget.activeMetric().toUpperCase() }}) · Cliquez sur un segment pour isoler et
+          déplier la mission.
+          } @else {
+          Ventilation par nature comptable (Titres 1 à 7, {{ budget.activeMetric().toUpperCase() }}) · Cliquez sur un
+          segment pour filtrer.
+          }
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (expenseDonutDimension() === 'mission' && activeSelectedMissionCode()) {
+        <button type="button" (click)="selectedMissionCode.set(null)"
+          class="text-xs font-semibold text-blue-400 hover:underline whitespace-nowrap shrink-0">
+          Toutes les missions
+        </button>
+        }
+        @if (expenseDonutDimension() === 'titre' && selectedTitreFilter() !== 'ALL') {
+        <button type="button" (click)="selectedTitreFilter.set('ALL')"
+          class="text-xs font-semibold text-blue-400 hover:underline whitespace-nowrap shrink-0">
+          Tous les titres
+        </button>
+        }
+
+        <!-- Metric Switch (CP / AE) -->
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group" aria-label="Métrique budgétaire">
+          <button type="button" (click)="budget.activeMetric.set('cp')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-white]="budget.activeMetric() === 'cp'" [class.text-blue-400]="budget.activeMetric() === 'cp'"
+            [class.text-slate-600]="budget.activeMetric() !== 'cp'">
+            CP
+          </button>
+          <button type="button" (click)="budget.activeMetric.set('ae')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-white]="budget.activeMetric() === 'ae'" [class.text-blue-400]="budget.activeMetric() === 'ae'"
+            [class.text-slate-600]="budget.activeMetric() !== 'ae'">
+            AE
+          </button>
+        </div>
+
+        <!-- Dimension Switch (Mission / Titre) -->
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group" aria-label="Axe de répartition des dépenses">
+          <button type="button" (click)="expenseDonutDimension.set('mission')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="expenseDonutDimension() === 'mission'"
+            [class.text-white]="expenseDonutDimension() === 'mission'"
+            [class.text-slate-600]="expenseDonutDimension() !== 'mission'">
+            Par Mission
+          </button>
+          <button type="button" (click)="expenseDonutDimension.set('titre')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="expenseDonutDimension() === 'titre'"
+            [class.text-white]="expenseDonutDimension() === 'titre'"
+            [class.text-slate-600]="expenseDonutDimension() !== 'titre'">
+            Par Titre (1–7)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (expenseDonutArcs().length > 0) {
+    <div class="mt-5 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+      <!-- SVG Donut -->
+      <div class="flex flex-col items-center justify-center lg:col-span-4">
+        <svg viewBox="0 0 210 210" class="h-52 w-52 sm:h-56 sm:w-56" role="img"
+          aria-label="Graphique en anneau de la répartition des dépenses">
+          <circle cx="105" cy="105" r="74" fill="none" stroke="#F1F5F9" stroke-width="28" />
+          @for (arc of expenseDonutArcs(); track arc.key) {
+          <circle cx="105" cy="105" r="74" fill="none" [attr.stroke]="arc.color"
+            [attr.stroke-width]="isExpenseArcHighlighted(arc.key) ? 33 : 28" [attr.stroke-dasharray]="arc.dashArray"
+            [attr.stroke-dashoffset]="arc.dashOffset" transform="rotate(-90 105 105)"
+            class="transition-all duration-200" [class.cursor-pointer]="arc.isClickable"
+            [class.opacity-35]="isExpenseArcDimmed(arc.key)" (mouseenter)="hoveredExpenseArcKey.set(arc.key)"
+            (mouseleave)="hoveredExpenseArcKey.set(null)" (click)="onExpenseArcClick(arc)" />
+          }
+          <text x="105" y="94" text-anchor="middle" class="fill-slate-500  text-xs font-medium">
+            {{ expenseDonutCenterTop() }}
+          </text>
+          <text x="105" y="113" text-anchor="middle" class="fill-blue-700   text-[15px] font-bold">
+            {{ fmtCompact(expenseDonutCenterAmount()) }}
+          </text>
+          <text x="105" y="130" text-anchor="middle" class="fill-slate-500   text-xs">
+            {{ expenseDonutCenterBottom() }}
+          </text>
+        </svg>
+      </div>
+
+      <!-- Interactive Legend Grid -->
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-8">
+        @for (arc of expenseDonutArcs(); track arc.key) {
+        <button type="button" [disabled]="!arc.isClickable" (mouseenter)="hoveredExpenseArcKey.set(arc.key)"
+          (mouseleave)="hoveredExpenseArcKey.set(null)" (click)="onExpenseArcClick(arc)"
+          class="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-xs transition-colors disabled:cursor-default focus-visible:outline-2 focus-visible:outline-blue-600"
+          [class.bg-blue-50/40]="isExpenseArcSelected(arc.key)"
+          [class.hover:bg-slate-50]="arc.isClickable && !isExpenseArcSelected(arc.key)">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-xs" [style.background-color]="arc.color"></span>
+            @if (arc.shortCode !== 'OTHER') {
+            <span class=" text-xs font-semibold text-slate-400 shrink-0">
+              {{ arc.shortCode }}
+            </span>
+            }
+            <span class="truncate font-medium text-slate-800" [title]="arc.label">
+              {{ arc.label }}
+            </span>
+          </span>
+          <span class="shrink-0   font-semibold text-blue-400 tabular-nums">
+            {{ fmtCompact(arc.amount) }} · {{ fmtPct(arc.pct) }}
+          </span>
+        </button>
+        }
+      </div>
+    </div>
+    } @else {
+    <div class="mt-4 rounded-lg p-6 text-center text-xs text-slate-500">
+      Aucune dépense à représenter pour les filtres actuels.
+    </div>
+    }
+  </section>
+  } @else if (activeTab() === 'recettes') {
+  <section aria-label="Répartition en anneau des recettes" class="rounded-xl bg-white shadow-lg p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <mat-icon>donut_large</mat-icon>
+          <h2 class="text-base font-semibold tracking-tight text-slate-900">
+            Répartition des recettes en anneau
+          </h2>
+        </div>
+        <p class="mt-0.5 text-xs text-slate-500">
+          @if (effectiveReceiptDonutMode() === 'category') {
+          Structure par grande catégorie de recettes PLF · Cliquez sur un segment pour explorer ses lignes fiscales.
+          } @else {
+          Principales lignes de recettes du périmètre actif · Cliquez sur un segment pour isoler la ligne.
+          }
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (budget.selectedReceiptCategory() !== 'ALL') {
+        <button type="button" (click)="onReceiptCategoryTab('ALL')"
+          class="text-xs font-semibold text-blue-400 hover:underline whitespace-nowrap shrink-0">
+          Toutes les catégories
+        </button>
+        }
+
+        @if (budget.selectedReceiptCategory() === 'ALL') {
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group" aria-label="Axe de répartition des recettes">
+          <button type="button" (click)="setReceiptDonutMode('category')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="receiptDonutMode() === 'category'"
+            [class.text-white]="receiptDonutMode() === 'category'"
+            [class.text-slate-600]="receiptDonutMode() !== 'category'">
+            Par Catégorie
+          </button>
+          <button type="button" (click)="setReceiptDonutMode('lines')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="receiptDonutMode() === 'lines'" [class.text-white]="receiptDonutMode() === 'lines'"
+            [class.text-slate-600]="receiptDonutMode() !== 'lines'">
+            Principales lignes
+          </button>
+        </div>
+        }
+      </div>
+    </div>
+
+    @if (receiptDonutArcs().length > 0) {
+    <div class="mt-5 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+      <!-- SVG Donut -->
+      <div class="flex flex-col items-center justify-center lg:col-span-4">
+        <svg viewBox="0 0 210 210" class="h-52 w-52 sm:h-56 sm:w-56" role="img"
+          aria-label="Graphique en anneau de la répartition des recettes">
+          <circle cx="105" cy="105" r="74" fill="none" stroke="#F1F5F9" stroke-width="28" />
+          @for (arc of receiptDonutArcs(); track arc.key) {
+          <circle cx="105" cy="105" r="74" fill="none" [attr.stroke]="arc.color"
+            [attr.stroke-width]="isReceiptArcHighlighted(arc.key) ? 33 : 28" [attr.stroke-dasharray]="arc.dashArray"
+            [attr.stroke-dashoffset]="arc.dashOffset" transform="rotate(-90 105 105)"
+            class="transition-all duration-200" [class.cursor-pointer]="arc.isClickable"
+            [class.opacity-35]="isReceiptArcDimmed(arc.key)" (mouseenter)="hoveredReceiptArcKey.set(arc.key)"
+            (mouseleave)="hoveredReceiptArcKey.set(null)" (click)="onReceiptArcClick(arc)" />
+          }
+          <text x="105" y="94" text-anchor="middle" class="fill-slate-500  text-xs font-medium">
+            {{ receiptDonutCenterTop() }}
+          </text>
+          <text x="105" y="113" text-anchor="middle" class="fill-blue-700   text-[15px] font-bold">
+            {{ fmtCompact(receiptDonutCenterAmount()) }}
+          </text>
+          <text x="105" y="130" text-anchor="middle" class="fill-slate-500   text-xs">
+            {{ receiptDonutCenterBottom() }}
+          </text>
+        </svg>
+      </div>
+
+      <!-- Interactive Legend Grid -->
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-8">
+        @for (arc of receiptDonutArcs(); track arc.key) {
+        <button type="button" [disabled]="!arc.isClickable" (mouseenter)="hoveredReceiptArcKey.set(arc.key)"
+          (mouseleave)="hoveredReceiptArcKey.set(null)" (click)="onReceiptArcClick(arc)"
+          class="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-xs transition-colors disabled:cursor-default focus-visible:outline-2 focus-visible:outline-blue-600"
+          [class.bg-blue-50/40]="isReceiptArcSelected(arc.key)"
+          [class.hover:bg-slate-50]="arc.isClickable && !isReceiptArcSelected(arc.key)">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-xs" [style.background-color]="arc.color"></span>
+            @if (arc.shortCode !== 'OTHER' && effectiveReceiptDonutMode() === 'lines') {
+            <span class=" text-xs font-semibold text-slate-400 shrink-0">
+              {{ arc.shortCode }}
+            </span>
+            }
+            <span class="truncate font-medium text-slate-800" [title]="arc.label">
+              {{ arc.label }}
+            </span>
+          </span>
+          <span class="shrink-0   font-semibold text-blue-400 tabular-nums">
+            {{ arc.isDeduction ? '−' : '' }}{{ fmtCompact(arc.amount) }} · {{ fmtPct(arc.pct) }}
+          </span>
+        </button>
+        }
+      </div>
+    </div>
+    } @else {
+    <div class="mt-4 rounded-lg p-6 text-center text-xs text-slate-500">
+      Aucune recette à représenter pour les filtres actuels.
+    </div>
+    }
+  </section>
+
+  <section app-social-financing-panel aria-label="Financement de la protection sociale"
+    class="block rounded-xl bg-white shadow-lg p-5"></section>
+  } @else {
+  <section app-social-financing-panel aria-label="Financement de la protection sociale"
+    class="block rounded-xl bg-white shadow-lg p-5"></section>
+
+  <!-- Social Protection Donut Section -->
+  <section aria-label="Répartition en anneau de la protection sociale" class="rounded-xl bg-white shadow-lg p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <mat-icon>donut_large</mat-icon>
+          <h2 class="text-base font-semibold tracking-tight text-slate-900">
+            Répartition de la Protection sociale en anneau ({{ budget.socialProtectionSummary().referenceYear }})
+          </h2>
+        </div>
+        <p class="mt-0.5 text-xs text-slate-500">
+          @if (socialDonutDimension() === 'risk') {
+          Ventilation par grand risque social · Cliquez sur un segment pour isoler un risque ci-dessous.
+          } @else {
+          Ventilation par secteur institutionnel payeur · Cliquez sur un segment pour filtrer par secteur.
+          }
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (socialDonutDimension() === 'risk' && selectedSocialRiskCode()) {
+        <button type="button" (click)="selectedSocialRiskCode.set(null)"
+          class="text-xs font-semibold text-teal-800 hover:underline whitespace-nowrap shrink-0">
+          Tous les risques
+        </button>
+        }
+        @if (socialDonutDimension() === 'sector' && selectedSocialSector() !== 'ALL') {
+        <button type="button" (click)="selectedSocialSector.set('ALL')"
+          class="text-xs font-semibold text-teal-800 hover:underline whitespace-nowrap shrink-0">
+          Tous les secteurs
+        </button>
+        }
+
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+          <button type="button" (click)="socialDonutDimension.set('risk')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="socialDonutDimension() === 'risk'"
+            [class.text-white]="socialDonutDimension() === 'risk'"
+            [class.text-slate-600]="socialDonutDimension() !== 'risk'">
+            Par Risque
+          </button>
+          <button type="button" (click)="socialDonutDimension.set('sector')"
+            class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="socialDonutDimension() === 'sector'"
+            [class.text-white]="socialDonutDimension() === 'sector'"
+            [class.text-slate-600]="socialDonutDimension() !== 'sector'">
+            Par Secteur
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (socialDonutArcs().length > 0) {
+    <div class="mt-5 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+      <div class="flex flex-col items-center justify-center lg:col-span-4">
+        <svg viewBox="0 0 210 210" class="h-52 w-52 sm:h-56 sm:w-56" role="img"
+          aria-label="Graphique en anneau de la protection sociale">
+          <circle cx="105" cy="105" r="74" fill="none" stroke="#F1F5F9" stroke-width="28" />
+          @for (arc of socialDonutArcs(); track arc.key) {
+          <circle cx="105" cy="105" r="74" fill="none" [attr.stroke]="arc.color"
+            [attr.stroke-width]="isSocialArcHighlighted(arc.key) ? 33 : 28" [attr.stroke-dasharray]="arc.dashArray"
+            [attr.stroke-dashoffset]="arc.dashOffset" transform="rotate(-90 105 105)"
+            class="cursor-pointer transition-all duration-200" [class.opacity-35]="isSocialArcDimmed(arc.key)"
+            (mouseenter)="hoveredSocialArcKey.set(arc.key)" (mouseleave)="hoveredSocialArcKey.set(null)"
+            (click)="onSocialArcClick(arc)" />
+          }
+          <text x="105" y="94" text-anchor="middle" class="fill-slate-500  text-xs font-medium">
+            {{ socialDonutCenterTop() }}
+          </text>
+          <text x="105" y="113" text-anchor="middle" class="fill-blue-700   text-[15px] font-bold">
+            {{ fmtCompact(socialDonutCenterAmount()) }}
+          </text>
+          <text x="105" y="130" text-anchor="middle" class="fill-slate-500   text-xs">
+            {{ socialDonutCenterBottom() }}
+          </text>
+        </svg>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-8">
+        @for (arc of socialDonutArcs(); track arc.key) {
+        <button type="button" (mouseenter)="hoveredSocialArcKey.set(arc.key)"
+          (mouseleave)="hoveredSocialArcKey.set(null)" (click)="onSocialArcClick(arc)"
+          class="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-teal-700"
+          [class.bg-teal-50/40]="isSocialArcSelected(arc.key)"
+          [class.hover:bg-slate-50]="!isSocialArcSelected(arc.key)">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-xs" [style.background-color]="arc.color"></span>
+            <span class="truncate font-medium text-slate-800" [title]="arc.label">{{ arc.label }}</span>
+          </span>
+          <span class="shrink-0   font-semibold text-blue-400 tabular-nums">
+            {{ fmtCompact(arc.amount) }} · {{ fmtPct(arc.pct) }}
+          </span>
+        </button>
+        }
+      </div>
+    </div>
+    }
+  </section>
+  }
+
+  <!-- Main Table / Tree Area -->
+  @if (activeTab() === 'depenses') {
+  <section class="rounded-xl bg-white shadow-lg overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b  bg-slate-50/70 px-5 py-3">
+      <div class="text-xs font-semibold text-slate-700">
+        {{ displayedMissionTree().length }} mission(s) ·
+        <span class=" tabular-nums">{{ fmtCompact(treeTotalCp()) }}</span> en CP
+        @if (budget.pctOfPib(treeTotalCp()); as cpPib) {
+        <span class=" text-slate-500">({{ fmtPct(cpPib, 1) }} du PIB)</span>
+        }
+        ·
+        <span class=" tabular-nums text-slate-500">{{ fmtCompact(treeTotalAe()) }}</span> en AE
+      </div>
+      <div class="text-xs text-slate-500">
+        Cliquez sur une mission pour déplier ses programmes et actions
+      </div>
+    </div>
+
+    <div class="divide-y divide-slate-100">
+      @for (mission of displayedMissionTree(); track mission.code) {
+      <div>
+        <!-- Mission Row -->
+        <button type="button" (click)="toggleMission(mission.code)"
+          class="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600"
+          [class.bg-slate-50]="isMissionExpanded(mission.code)">
+          <div class="flex min-w-0 items-center gap-3">
+            <mat-icon class=" text-slate-400 shrink-0 transition-transform"
+              [class.rotate-90]="isMissionExpanded(mission.code)">
+              chevron_right
+            </mat-icon>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-baseline gap-2">
+                <span class=" text-xs font-bold text-blue-400">{{ mission.code }}</span>
+                <span class="text-sm font-semibold text-blue-400">{{ mission.label }}</span>
+              </div>
+              <div class="mt-0.5 text-xs text-slate-500">
+                {{ mission.ministere }} · {{ mission.programmes.length }} programme(s) · {{ mission.typeBudget }}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-6   tabular-nums text-right">
+            <div class="hidden sm:block">
+              <div class="text-xs text-slate-500">AE</div>
+              <div class="text-xs font-semibold text-slate-700">{{ fmtCompact(mission.ae) }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">CP ({{ fmtPct(mission.sharePct) }})</div>
+              <div class="text-sm font-bold text-blue-400">{{ fmtCompact(mission.cp) }}</div>
+            </div>
+          </div>
+        </button>
+
+        <!-- Expanded Programmes -->
+        @if (isMissionExpanded(mission.code)) {
+        <div class="border-t  bg-slate-50/50 pl-8 sm:pl-12 pr-5 py-2 space-y-1.5">
+          @for (prog of mission.programmes; track prog.code) {
+          <div class="rounded-lg bg-white overflow-hidden">
+            <button type="button" (click)="toggleProgramme(prog.code)"
+              class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-slate-50">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <mat-icon class="text-[16px]! leading-none! text-slate-400 shrink-0 transition-transform"
+                  [class.rotate-90]="isProgrammeExpanded(prog.code)">
+                  chevron_right
+                </mat-icon>
+                <span class=" text-xs font-semibold text-slate-500 shrink-0">
+                  Prog. {{ prog.code }}
+                </span>
+                <span class="truncate text-xs font-semibold text-blue-400">
+                  {{ prog.label }}
+                </span>
+              </div>
+              <div class="flex shrink-0 items-center gap-4   text-xs tabular-nums">
+                <span class="hidden sm:inline text-slate-500">AE {{ fmtCompact(prog.ae) }}</span>
+                <span class="font-bold text-blue-400">CP {{ fmtCompact(prog.cp) }}</span>
+              </div>
+            </button>
+
+            @if (isProgrammeExpanded(prog.code)) {
+            <div class="border-t  overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="bg-slate-50 text-xs text-slate-500">
+                    <th class="py-1.5 pl-4 pr-2 font-semibold">Action / Sous-action</th>
+                    <th class="py-1.5 px-2 font-semibold">Titre</th>
+                    <th class="py-1.5 px-2 text-right font-semibold">AE</th>
+                    <th class="py-1.5 pl-2 pr-4 text-right font-semibold">CP</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  @for (r of prog.rows; track $index) {
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="py-2 pl-4 pr-2 text-slate-800">
+                      <span class=" text-xs text-slate-400 mr-1.5">
+                        {{ r.sousActionCode || r.actionCode }}
+                      </span>
+                      <span>{{ r.sousActionLabel || r.actionLabel || 'Dotation directe' }}</span>
+                    </td>
+                    <td class="py-2 px-2 text-slate-600 whitespace-nowrap">
+                      Titre {{ r.titre }} · {{ titreShort(r.titre) }}
+                    </td>
+                    <td class="py-2 px-2 text-right   text-slate-600 tabular-nums whitespace-nowrap">
+                      {{ fmtFull(r.ae) }}
+                    </td>
+                    <td class="py-2 pl-2 pr-4 text-right   font-semibold text-blue-400 tabular-nums whitespace-nowrap">
+                      {{ fmtFull(r.cp) }}
+                    </td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            }
+          </div>
+          }
+        </div>
+        }
+      </div>
+      } @empty {
+      <div class="p-10 text-center text-sm text-slate-500">
+        Aucune ligne de dépense ne correspond à votre recherche.
+      </div>
+      }
+    </div>
+  </section>
+  } @else if (activeTab() === 'recettes') {
+  <!-- Recettes Explorer Table -->
+  <section class="rounded-xl bg-white shadow-lg overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b  bg-slate-50/70 px-5 py-3">
+      <div class="text-xs font-semibold text-slate-700">
+        {{ displayedReceipts().length }} ligne(s) de recettes ·
+        Total affiché : <span class=" tabular-nums">{{ fmtCompact(displayedReceiptsSum()) }}</span>
+        @if (budget.pctOfPib(displayedReceiptsSum()); as recPib) {
+        <span class=" text-slate-500">({{ fmtPct(recPib, 1) }} du PIB)</span>
+        }
+      </div>
+      <div class="text-xs text-slate-500">
+        Trié par montant PLF décroissant
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b  text-xs text-slate-500">
+            <th class="py-2.5 pl-5 pr-3 font-semibold">Code</th>
+            <th class="py-2.5 px-3 font-semibold">Libellé de la recette</th>
+            <th class="py-2.5 px-3 font-semibold">Catégorie</th>
+            <th class="py-2.5 pl-3 pr-5 text-right font-semibold">Montant PLF ({{ budget.selectedYear() }})</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (r of displayedReceipts(); track r.code + r.label + $index) {
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pl-5 pr-3   text-slate-500 whitespace-nowrap">
+              {{ r.code }}
+            </td>
+            <td class="py-2.5 px-3 font-medium text-blue-400">
+              {{ r.label }}
+            </td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">
+              {{ r.rawType }}
+            </td>
+            <td class="py-2.5 pl-3 pr-5 text-right   font-semibold text-blue-400 tabular-nums whitespace-nowrap">
+              {{ fmtFull(r.amount) }}
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="4" class="py-10 text-center text-sm text-slate-500">
+              Aucune ligne de recette ne correspond à votre recherche.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  } @else {
+  <!-- Protection Sociale Explorer Tree or Regimes Table -->
+  @if (socialViewMode() === 'prestations') {
+  <section class="rounded-xl bg-white shadow-lg overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b  bg-slate-50/70 px-5 py-3">
+      <div class="text-xs font-semibold text-slate-700">
+        {{ displayedSocialTree().length }} risque(s) ·
+        Total affiché : <span class=" tabular-nums">{{ fmtCompact(socialTreeTotal()) }}</span>
+        @if (budget.pctOfPib(socialTreeTotal()); as spPib) {
+        <span class=" text-slate-500">({{ fmtPct(spPib, 1) }} du PIB)</span>
+        }
+        @if (excludeSocialEtat() && selectedSocialSector() !== 'S13111') {
+        <span class="ml-1 text-teal-800">· Net hors État S13111</span>
+        }
+      </div>
+      <div class="text-xs text-slate-500">
+        Cliquez sur un risque puis sur un sous-risque pour détailler les prestations (niveaux 3 &amp; 4 DREES)
+      </div>
+    </div>
+
+    <div class="divide-y divide-slate-100">
+      @for (risk of displayedSocialTree(); track risk.psCode) {
+      <div>
+        <button type="button" (click)="toggleSocialRisk(risk.psCode)"
+          class="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-teal-700"
+          [class.bg-slate-50]="isSocialRiskExpanded(risk.psCode)">
+          <div class="flex min-w-0 items-center gap-3">
+            <mat-icon class="text-slate-400 shrink-0 transition-transform"
+              [class.rotate-90]="isSocialRiskExpanded(risk.psCode)">
+              chevron_right
+            </mat-icon>
+            <span class="h-3 w-3 shrink-0 rounded-xs" [style.background-color]="risk.color"></span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-baseline gap-2">
+                <span class=" text-xs font-bold text-teal-800">{{ risk.psCode }}</span>
+                <span class="text-sm font-semibold text-blue-400">{{ risk.label }}</span>
+              </div>
+              <div class="mt-0.5 text-xs text-slate-500">
+                {{ risk.description }} · {{ risk.subRisks.length }} sous-risque(s)
+              </div>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-6   tabular-nums text-right">
+            @if (!excludeSocialEtat() && selectedSocialSector() === 'ALL' && risk.etatAmount > 0) {
+            <div class="hidden sm:block">
+              <div class="text-xs text-slate-500">Dont État (S13111)</div>
+              <div class="text-xs font-semibold text-blue-400">{{ fmtCompact(risk.etatAmount) }}</div>
+            </div>
+            }
+            <div>
+              <div class="text-xs text-slate-500">Montant ({{ fmtPct(risk.sharePct) }})</div>
+              <div class="text-sm font-bold text-blue-400">{{ fmtCompact(risk.amount) }}</div>
+            </div>
+          </div>
+        </button>
+
+        @if (isSocialRiskExpanded(risk.psCode)) {
+        <div class="border-t  bg-slate-50/50 pl-8 sm:pl-12 pr-5 py-2 space-y-1.5">
+          @for (sub of risk.subRisks; track sub.psCode) {
+          <div class="rounded-lg bg-white overflow-hidden">
+            <button type="button" (click)="toggleSocialSubRisk(sub.psCode)"
+              class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-slate-50">
+              <div class="flex min-w-0 items-center gap-2.5">
+                @if (sub.details.length > 0) {
+                <mat-icon class="text-[16px]! leading-none! text-slate-400 shrink-0 transition-transform"
+                  [class.rotate-90]="isSocialSubRiskExpanded(sub.psCode)">
+                  chevron_right
+                </mat-icon>
+                }
+                <span class=" text-xs font-semibold text-slate-500 shrink-0">{{ sub.psCode }}</span>
+                <span class="truncate text-xs font-semibold text-blue-400">{{ sub.label }}</span>
+                <span class=" text-xs text-slate-400 shrink-0">({{ sub.details.length }} postes)</span>
+              </div>
+              <div class="flex shrink-0 items-center gap-4   text-xs tabular-nums">
+                @if (!excludeSocialEtat() && selectedSocialSector() === 'ALL' && sub.etatAmount > 0) {
+                <span class="hidden sm:inline text-blue-400">État {{ fmtCompact(sub.etatAmount) }}</span>
+                }
+                <span class="font-bold text-blue-400">{{ fmtCompact(sub.amount) }}</span>
+              </div>
+            </button>
+
+            @if (isSocialSubRiskExpanded(sub.psCode) && sub.details.length > 0) {
+            <div class="border-t  overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="bg-slate-50 text-xs text-slate-500">
+                    <th class="py-1.5 pl-4 pr-2 font-semibold">Code</th>
+                    <th class="py-1.5 px-2 font-semibold">Prestation sociale détaillée</th>
+                    <th class="py-1.5 px-2 text-right font-semibold">Part risque</th>
+                    <th class="py-1.5 pl-2 pr-4 text-right font-semibold">Montant</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  @for (det of sub.details; track det.psCode) {
+                  <tr class="hover:bg-slate-50/70" [class.bg-slate-50/40]="det.psLevel === 3">
+                    <td class="py-2 pl-4 pr-2   text-xs text-slate-400 whitespace-nowrap">
+                      {{ det.psCode }}
+                    </td>
+                    <td class="py-2 px-2 text-slate-800" [class.font-semibold]="det.psLevel === 3"
+                      [class.pl-5]="det.psLevel === 4">
+                      {{ det.psLabel }}
+                    </td>
+                    <td class="py-2 px-2 text-right   text-slate-500 tabular-nums whitespace-nowrap">
+                      {{ fmtPct(det.sharePct) }}
+                    </td>
+                    <td class="py-2 pl-2 pr-4 text-right   font-semibold text-blue-400 tabular-nums whitespace-nowrap">
+                      {{ fmtCompact(det.amount) }}
+                    </td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            }
+          </div>
+          }
+        </div>
+        }
+      </div>
+      } @empty {
+      <div class="p-10 text-center text-sm text-slate-500">
+        Aucune prestation de protection sociale ne correspond à vos filtres.
+      </div>
+      }
+    </div>
+  </section>
+  } @else {
+  <!-- Caisses & Régimes payeurs table -->
+  <section class="rounded-xl bg-white shadow-lg overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b  bg-slate-50/70 px-5 py-3">
+      <div class="text-xs font-semibold text-slate-700">
+        {{ filteredSocialRegimes().length }} régime(s) &amp; caisse(s) ·
+        Total affiché : <span class=" tabular-nums">{{ fmtCompact(filteredSocialRegimesSum()) }}</span>
+      </div>
+      <div class="text-xs text-slate-500">
+        Inclut les régimes d’État (S13111), la Sécurité sociale (S13141), les hôpitaux, collectivités et organismes
+        privés
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b  text-xs text-slate-500">
+            <th class="py-2.5 pl-5 pr-3 font-semibold">Régime / Organisme payeur</th>
+            <th class="py-2.5 px-3 font-semibold">Secteur institutionnel</th>
+            <th class="py-2.5 px-3 font-semibold">Périmètre</th>
+            <th class="py-2.5 px-3 text-right font-semibold">Part</th>
+            <th class="py-2.5 pl-3 pr-5 text-right font-semibold">Prestations ({{
+              budget.socialProtectionSummary().referenceYear }})</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (reg of filteredSocialRegimes(); track reg.siCode + reg.nomRegime) {
+          <tr class="hover:bg-slate-50" [class.bg-blue-50/30]="reg.siCode === 'S13111'">
+            <td class="py-2.5 pl-5 pr-3 font-medium text-blue-400">
+              {{ reg.nomRegime }}
+            </td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">
+              <span class=" text-xs text-slate-400 mr-1.5">{{ reg.siCode }}</span>
+              {{ reg.siLabel }}
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              @if (reg.sphere === 'etat') {
+              <span class="font-semibold text-blue-400">Inclus au PLF (État)</span>
+              } @else if (reg.sphere === 'secu_public') {
+              <span class="text-teal-800">Sécu &amp; APU hors État</span>
+              } @else {
+              <span class="text-slate-600">Privé &amp; associatif</span>
+              }
+            </td>
+            <td class="py-2.5 px-3 text-right   text-slate-500 tabular-nums whitespace-nowrap">
+              {{ fmtPct(reg.sharePct) }}
+            </td>
+            <td class="py-2.5 pl-3 pr-5 text-right   font-semibold text-blue-400 tabular-nums whitespace-nowrap">
+              {{ fmtCompact(reg.amount) }}
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="5" class="py-10 text-center text-sm text-slate-500">
+              Aucun régime ne correspond à vos filtres.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  }
+  }
+</div>

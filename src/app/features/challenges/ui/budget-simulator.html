@@ -1,0 +1,1570 @@
+<div class="space-y-6">
+  <!-- Top Simulation Header & Controls -->
+  <section class="rounded-xl bg-white shadow-lg p-5">
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-xl font-semibold tracking-tight text-slate-900">
+            Simulateur budgétaire · PLF {{ budget.selectedYear() }} & Protection sociale
+          </h1>
+          <span class="text-xs text-slate-500">
+            · Budget Général {{ budget.excludeRemboursements() ? 'hors RD' : 'brut (avec RD)' }}
+            @if (simSummary().hasSocialData) {
+            <span> + Comptes DREES {{ simSummary().socialYear }}</span>
+            }
+          </span>
+        </div>
+        <p class="mt-1 text-xs text-slate-600">
+          Ajustez le budget de l’État (PLF : missions, titres, impôts) et les 6 risques de la protection sociale pour
+          observer l’impact sur le solde de l’État et le Budget Total Consolidé.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Year selector -->
+        @if (budget.availableYears().length > 1) {
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+          @for (yr of budget.availableYears(); track yr) {
+          <button type="button" (click)="budget.setYear(yr)"
+            class="rounded-md px-2.5 py-1.5   text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-white]="budget.selectedYear() === yr" [class.text-blue-400]="budget.selectedYear() === yr"
+            [class.text-slate-600]="budget.selectedYear() !== yr">
+            {{ yr }}
+          </button>
+          }
+        </div>
+        }
+
+        <!-- Input Unit Toggle (Md€ / M€) -->
+        <div class="inline-flex items-center rounded-lg bg-slate-50 p-0.5" role="group"
+          aria-label="Unité de saisie directe">
+          <button type="button" (click)="inputUnit.set('md')"
+            class="rounded-md px-2.5 py-1.5   text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-white]="inputUnit() === 'md'" [class.text-blue-400]="inputUnit() === 'md'"
+            [class.text-slate-600]="inputUnit() !== 'md'">
+            Saisie Md€
+          </button>
+          <button type="button" (click)="inputUnit.set('m')"
+            class="rounded-md px-2.5 py-1.5   text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-white]="inputUnit() === 'm'" [class.text-blue-400]="inputUnit() === 'm'"
+            [class.text-slate-600]="inputUnit() !== 'm'">
+            Saisie M€
+          </button>
+        </div>
+
+        <!-- Inline PIB Reference Input -->
+        <div class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors"
+          [class.bg-amber-50]="budget.activePibEur() === null" [class.bg-slate-50]="budget.activePibEur() !== null"
+          title="PIB nominal utilisé pour comparer le déficit simulé au PIB">
+          <label for="sim-pib-input" class="font-semibold text-slate-600 whitespace-nowrap">
+            PIB {{ budget.selectedYear() }} :
+          </label>
+          <input id="sim-pib-input" type="text" inputmode="decimal" [value]="simPibInputValue()"
+            (focus)="startEditSimPib()" (input)="onSimPibInput($event)" (blur)="commitSimPib()"
+            (keydown.enter)="commitSimPib()" placeholder="Entrer Md€"
+            class="h-6 w-20 rounded-md  bg-white px-1.5 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+          <span class=" text-xs font-medium text-slate-500">Md€</span>
+        </div>
+
+        <!-- Exclure RD Toggle -->
+        <button type="button" (click)="budget.excludeRemboursements.update(toggleBool)"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+          [class.bg-blue-50]="budget.excludeRemboursements()" [class.text-blue-900]="budget.excludeRemboursements()"
+          [class.bg-white]="!budget.excludeRemboursements()" [class.text-slate-700]="!budget.excludeRemboursements()"
+          title="Exclure les Remboursements & Dégrèvements (RD) des deux côtés pour isoler le budget réel, ou les inclure pour agir aussi sur les crédits d'impôt.">
+          <mat-icon class="text-[16px]! leading-none!">
+            {{ budget.excludeRemboursements() ? 'check_box' : 'check_box_outline_blank' }}
+          </mat-icon>
+          <span>Exclure RD</span>
+        </button>
+
+        <!-- Global Reset -->
+        <button type="button" (click)="resetAll()" [disabled]="totalModifiedCount() === 0"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45">
+          <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+          <span>Réinitialiser ({{ totalModifiedCount() }})</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Live KPI Cards -->
+    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <!-- KPI 1: Recettes nettes -->
+      <div class="rounded-xl bg-slate-50/70 p-4">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Recettes nettes simulées</span>
+          <mat-icon>payments</mat-icon>
+        </div>
+        <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+          <span class=" text-2xl font-bold tracking-tight text-blue-400 tabular-nums">
+            {{ fmtCompact(simSummary().netReceipts) }}
+          </span>
+          @if (simSummary().receiptsPctPib; as recPib) {
+          <span class=" text-xs font-bold text-blue-400 tabular-nums">
+            {{ fmtPct(recPib, 1) }} PIB
+          </span>
+          }
+        </div>
+        <div class="mt-1 flex flex-wrap items-center gap-1.5   text-xs tabular-nums">
+          <span class="text-slate-500">Base : {{ fmtCompact(simSummary().baseNetReceipts) }}</span>
+          @if (hasSignificantDelta(simSummary().receiptsDelta)) {
+          <span aria-hidden="true" class="text-slate-300">·</span>
+          <span class="font-semibold" [class.text-slate-800]="simSummary().receiptsDelta > 0"
+            [class.text-red-600]="simSummary().receiptsDelta < 0">
+            {{ fmtSigned(simSummary().receiptsDelta) }} ({{ fmtSignedPct(simSummary().receiptsDeltaPct) }})
+          </span>
+          }
+        </div>
+        <div class="mt-1.5   text-xs text-slate-500 tabular-nums">
+          Brut {{ fmtCompact(simSummary().grossReceipts) }} − PSR {{ fmtCompact(simSummary().totalPsr) }}
+        </div>
+      </div>
+
+      <!-- KPI 2: Dépenses BG -->
+      <div class="rounded-xl bg-slate-50/70 p-4">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Dépenses simulées (BG)</span>
+          <mat-icon class=" text-slate-700">account_balance_wallet</mat-icon>
+        </div>
+        <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+          <span class=" text-2xl font-bold tracking-tight text-blue-400 tabular-nums">
+            {{ fmtCompact(simSummary().expenses) }}
+          </span>
+          @if (simSummary().expensesPctPib; as expPib) {
+          <span class=" text-xs font-bold text-slate-700 tabular-nums">
+            {{ fmtPct(expPib, 1) }} PIB
+          </span>
+          }
+        </div>
+        <div class="mt-1 flex flex-wrap items-center gap-1.5   text-xs tabular-nums">
+          <span class="text-slate-500">Base : {{ fmtCompact(simSummary().baseExpenses) }}</span>
+          @if (hasSignificantDelta(simSummary().expensesDelta)) {
+          <span aria-hidden="true" class="text-slate-300">·</span>
+          <span class="font-semibold" [class.text-slate-800]="simSummary().expensesDelta < 0"
+            [class.text-red-600]="simSummary().expensesDelta > 0">
+            {{ fmtSigned(simSummary().expensesDelta) }} ({{ fmtSignedPct(simSummary().expensesDeltaPct) }})
+          </span>
+          }
+        </div>
+        <div class="mt-1.5 text-xs text-slate-500">
+          {{ missionNodes().length }} missions · {{ totalProgrammesCount() }} programmes
+        </div>
+      </div>
+
+      <!-- KPI 3: Solde budgétaire & Ratio au PIB -->
+      <div class="rounded-xl bg-slate-50/70 p-4">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Solde budgétaire simulé</span>
+          <mat-icon [class.text-slate-800]="simSummary().balance >= 0" [class.text-red-600]="simSummary().balance < 0">
+            balance
+          </mat-icon>
+        </div>
+        <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+          <span class=" text-2xl font-bold tracking-tight tabular-nums"
+            [class.text-slate-800]="simSummary().balance >= 0" [class.text-red-600]="simSummary().balance < 0">
+            {{ fmtSigned(simSummary().balance) }}
+          </span>
+          @if (simSummary().balancePctPib !== null) {
+          <span class=" text-sm font-bold tabular-nums" [class.text-slate-800]="simSummary().balance >= 0"
+            [class.text-red-600]="simSummary().balance < 0">
+            {{ fmtSignedPct2(simSummary().balancePctPib!) }} PIB
+          </span>
+          }
+        </div>
+        <div class="mt-1 flex items-center gap-1.5 text-xs font-semibold">
+          <mat-icon class="text-[14px]! leading-none!"
+            [class.text-slate-800]="simSummary().balance >= 0 || simSummary().balanceImprovement > 1000"
+            [class.text-red-600]="simSummary().balance < 0 && simSummary().balanceImprovement < -1000"
+            [class.text-slate-500]="simSummary().balance < 0 && !hasSignificantDelta(simSummary().balanceImprovement)">
+            {{
+            simSummary().balance >= 0
+            ? 'check_circle'
+            : simSummary().balanceImprovement > 1000
+            ? 'trending_up'
+            : simSummary().balanceImprovement < -1000 ? 'trending_down' : 'remove' }} </mat-icon>
+              <span [class.text-slate-800]="simSummary().balance >= 0 || simSummary().balanceImprovement > 1000"
+                [class.text-red-600]="simSummary().balance < 0 && simSummary().balanceImprovement < -1000"
+                [class.text-slate-600]="simSummary().balance < 0 && !hasSignificantDelta(simSummary().balanceImprovement)">
+                @if (simSummary().balance >= 0) {
+                Équilibre budgétaire atteint
+                } @else if (simSummary().balanceImprovement > 1000) {
+                Déficit réduit de {{ fmtCompact(simSummary().balanceImprovement) }}
+                @if (simSummary().balancePctPibDelta !== null) {
+                <span> ({{ fmtSignedPts(simSummary().balancePctPibDelta!) }})</span>
+                }
+                } @else if (simSummary().balanceImprovement < -1000) { Déficit creusé de {{
+                  fmtCompact(-simSummary().balanceImprovement) }} @if (simSummary().balancePctPibDelta !==null) { <span>
+                  ({{ fmtSignedPts(simSummary().balancePctPibDelta!) }})</span>
+              }
+              } @else {
+              Identique au PLF voté ({{ fmtSigned(simSummary().baseBalance) }})
+              }
+              </span>
+        </div>
+        <div class="mt-1.5   text-xs text-slate-500 tabular-nums">
+          Solde voté : {{ fmtSigned(simSummary().baseBalance) }}
+          @if (simSummary().baseBalancePctPib !== null) {
+          <span> ({{ fmtSignedPct2(simSummary().baseBalancePctPib!) }} PIB)</span>
+          }
+        </div>
+      </div>
+
+      <!-- KPI 4: Couverture & Impact par habitant -->
+      <div class="rounded-xl bg-slate-50/70 p-4">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Couverture & Solde / habitant</span>
+          <mat-icon>speed</mat-icon>
+        </div>
+        <div class="mt-1.5 flex items-baseline justify-between gap-2   tabular-nums">
+          <span class="text-2xl font-bold text-blue-400">
+            {{ fmtPct(simSummary().coveragePct) }}
+          </span>
+          <span class="text-xs font-semibold" [class.text-slate-800]="simSummary().balancePerCapita >= 0"
+            [class.text-red-600]="simSummary().balancePerCapita < 0">
+            {{ fmtSignedFull(simSummary().balancePerCapita) }}/hab.
+          </span>
+        </div>
+        <!-- Coverage Gauge with Voted Baseline Marker -->
+        <div class="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-xs bg-slate-200">
+          <div class="h-full rounded-xs transition-all duration-200" [class.bg-blue-400]="simSummary().balance >= 0"
+            [class.bg-blue-700]="simSummary().balance < 0 && simSummary().coveragePct >= simSummary().baseCoveragePct"
+            [class.bg-red-600]="simSummary().balance < 0 && simSummary().coveragePct < simSummary().baseCoveragePct"
+            [style.width.%]="simSummary().gaugePct"></div>
+          <div class="absolute top-0 bottom-0 w-0.5 bg-blue-700" [style.left.%]="simSummary().baseGaugePct"
+            [title]="'Couverture votée : ' + fmtPct(simSummary().baseCoveragePct)"></div>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between   text-xs text-slate-500 tabular-nums">
+          <span>Base votée : {{ fmtPct(simSummary().baseCoveragePct) }}</span>
+          <span>Cible : 100 %</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visual Comparison Strip: Base PLF vs Votre Simulation -->
+    <div class="mt-4 grid grid-cols-1 gap-4 border-t  pt-4 md:grid-cols-3">
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-700">Recettes nettes · Base vs Sim.</span>
+          <span class=" text-slate-600 tabular-nums">
+            {{ fmtCompact(simSummary().baseNetReceipts) }} → <strong class="text-blue-400">{{
+              fmtCompact(simSummary().netReceipts) }}</strong>
+          </span>
+        </div>
+        <div class="mt-1.5 space-y-1">
+          <div class="h-2 w-full rounded-xs bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-xs bg-slate-400 transition-all duration-200"
+              [style.width.%]="comparisonBars().baseRecPct"></div>
+          </div>
+          <div class="h-2 w-full rounded-xs bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-xs bg-blue-700 transition-all duration-200"
+              [style.width.%]="comparisonBars().simRecPct"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-700">Dépenses BG · Base vs Sim.</span>
+          <span class=" text-slate-600 tabular-nums">
+            {{ fmtCompact(simSummary().baseExpenses) }} → <strong class="text-blue-400">{{
+              fmtCompact(simSummary().expenses) }}</strong>
+          </span>
+        </div>
+        <div class="mt-1.5 space-y-1">
+          <div class="h-2 w-full rounded-xs bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-xs bg-slate-400 transition-all duration-200"
+              [style.width.%]="comparisonBars().baseExpPct"></div>
+          </div>
+          <div class="h-2 w-full rounded-xs bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-xs bg-blue-700 transition-all duration-200"
+              [style.width.%]="comparisonBars().simExpPct"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        @if (simSummary().pibEur !== null) {
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-700">Déficit / PIB · Base vs Sim.</span>
+          <span class=" text-slate-600 tabular-nums">
+            {{ fmtSignedPct2(simSummary().baseBalancePctPib!) }} →
+            <strong [class.text-slate-800]="simSummary().balance >= 0" [class.text-red-600]="simSummary().balance < 0">
+              {{ fmtSignedPct2(simSummary().balancePctPib!) }}
+            </strong>
+          </span>
+        </div>
+        <div class="relative mt-1.5 space-y-1">
+          <div class="h-2 w-full rounded-xs bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-xs bg-slate-400 transition-all duration-200"
+              [style.width.%]="comparisonBars().baseDefPibBarPct"></div>
+          </div>
+          <div class="h-2 w-full rounded-xs bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-xs transition-all duration-200" [class.bg-blue-400]="simSummary().balance >= 0"
+              [class.bg-red-600]="simSummary().balance < 0" [style.width.%]="comparisonBars().simDefPibBarPct"></div>
+          </div>
+          <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>Base grise · Simulation couleur</span>
+            <span class=" ">Repère 3,0 % PIB</span>
+          </div>
+        </div>
+        } @else {
+        <div
+          class="flex h-full items-center justify-between rounded-lg bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+          <span>Saisissez le PIB {{ budget.selectedYear() }} ci-dessus pour comparer le déficit simulé au PIB.</span>
+        </div>
+        }
+      </div>
+    </div>
+    <!-- Consolidated Total Strip (PLF État + Protection Sociale - Doublon S13111) -->
+    @if (simSummary().hasSocialData) {
+    <div class="mt-4 rounded-xl bg-slate-50/80 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-bold text-blue-400">
+          <mat-icon class="text-[17px]! leading-none!">layers</mat-icon>
+          <span>Projection du Budget Total Consolidé (État PLF + Protection sociale DREES {{ simSummary().socialYear
+            }})</span>
+        </div>
+        <span class=" text-xs text-slate-500 tabular-nums">
+          Doublon État S13111 neutralisé : −{{ fmtCompact(simSummary().simEtatOverlap) }}
+        </span>
+      </div>
+
+      <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4   tabular-nums">
+        <div class="rounded-lg bg-white px-3 py-2">
+          <div class="text-xs text-slate-500">1. Dépenses PLF simulées (État)</div>
+          <div class="mt-0.5 text-sm font-bold text-blue-400">{{ fmtCompact(simSummary().expenses) }}</div>
+          <div class="text-xs text-slate-500">
+            Base : {{ fmtCompact(simSummary().baseExpenses) }}
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-white px-3 py-2">
+          <div class="text-xs text-slate-500">2. Protection sociale simulée</div>
+          <div class="mt-0.5 flex items-baseline gap-1.5 text-sm font-bold text-teal-800">
+            <span>{{ fmtCompact(simSummary().simSocialTotal) }}</span>
+            @if (hasSignificantDelta(simSummary().socialDelta)) {
+            <span class="text-xs" [class.text-slate-800]="simSummary().socialDelta < 0"
+              [class.text-red-600]="simSummary().socialDelta > 0">
+              ({{ fmtSigned(simSummary().socialDelta) }})
+            </span>
+            }
+          </div>
+          <div class="text-xs text-slate-500">
+            Hors part État : {{ fmtCompact(simSummary().simSocialNetExclEtat) }}
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-white px-3 py-2">
+          <div class="text-xs text-slate-500">3. Part État S13111 neutralisée</div>
+          <div class="mt-0.5 text-sm font-bold text-amber-800">−{{ fmtCompact(simSummary().simEtatOverlap) }}</div>
+          <div class="text-xs text-slate-500">
+            Pensions & interventions déjà au PLF/CAS
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-blue-700 px-3 py-2 text-white">
+          <div class="text-xs text-slate-300">= Budget Total Consolidé simulé</div>
+          <div class="mt-0.5 flex items-baseline justify-between gap-2 text-sm font-bold">
+            <span>{{ fmtCompact(simSummary().simConsolidatedTotal) }}</span>
+            @if (simSummary().consolidatedPctPib; as consPib) {
+            <span class="text-xs text-teal-300">{{ fmtPct(consPib, 1) }} PIB</span>
+            }
+          </div>
+          <div class="text-xs text-slate-300">
+            @if (hasSignificantDelta(simSummary().consolidatedDelta)) {
+            <span>Écart : {{ fmtSigned(simSummary().consolidatedDelta) }}</span>
+            } @else {
+            <span>Base : {{ fmtCompact(simSummary().baseConsolidatedTotal) }}</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (simSummary().hasFinancing) {
+      <div class="mt-3 grid grid-cols-1 gap-3   tabular-nums sm:grid-cols-3">
+        <div class="rounded-lg bg-teal-50/50 px-3 py-2">
+          <div class="text-xs text-teal-900">Financement protection sociale simulé</div>
+          <div class="mt-0.5 text-sm font-bold text-teal-800">{{ fmtCompact(simSummary().simFinancingTotal) }}</div>
+          <div class="text-xs text-slate-500">
+            @if (hasSignificantDelta(simSummary().financingDelta)) {
+            Écart : {{ fmtSigned(simSummary().financingDelta) }}
+            } @else {
+            Base : {{ fmtCompact(simSummary().baseFinancingTotal) }}
+            }
+          </div>
+        </div>
+        <div class="rounded-lg bg-white px-3 py-2">
+          <div class="text-xs text-slate-500">Recettes consolidées (PLF net + financement hors État)</div>
+          <div class="mt-0.5 text-sm font-bold text-blue-400">{{ fmtCompact(simSummary().simConsolidatedReceipts) }}
+          </div>
+          <div class="text-xs text-slate-500">Base : {{ fmtCompact(simSummary().baseConsolidatedReceipts) }}</div>
+        </div>
+        <div class="rounded-lg px-3 py-2" [class.bg-slate-50]="simSummary().simConsolidatedBalance >= 0"
+          [class.bg-red-50]="simSummary().simConsolidatedBalance < 0">
+          <div class="text-xs text-slate-600">Solde consolidé simulé</div>
+          <div class="mt-0.5 flex items-baseline justify-between gap-2 text-sm font-bold"
+            [class.text-slate-800]="simSummary().simConsolidatedBalance >= 0"
+            [class.text-red-600]="simSummary().simConsolidatedBalance < 0">
+            <span>{{ fmtSigned(simSummary().simConsolidatedBalance) }}</span>
+            @if (simSummary().simConsolidatedBalancePctPib; as bPib) {
+            <span class="text-xs">{{ fmtSignedPct(bPib) }} PIB</span>
+            }
+          </div>
+          <div class="text-xs text-slate-500">Base : {{ fmtSigned(simSummary().baseConsolidatedBalance) }}</div>
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </section>
+
+  <!-- Main Workbench: Sub-Tabs + Filters + Editable Tables -->
+  <section class="rounded-xl bg-white shadow-lg overflow-hidden">
+    <!-- Workbench Top Toolbar -->
+    <div class="border-b  bg-slate-50/70 p-4 space-y-3">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Sub-Tab Switcher (Dépenses / Recettes / Protection sociale / Modifications) -->
+        <div class="inline-flex flex-wrap rounded-lg bg-white p-0.5">
+          <button type="button" (click)="activeWorkbenchTab.set('depenses')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="activeWorkbenchTab() === 'depenses'"
+            [class.text-white]="activeWorkbenchTab() === 'depenses'"
+            [class.text-slate-600]="activeWorkbenchTab() !== 'depenses'">
+            <mat-icon class="text-[16px]! leading-none!">account_tree</mat-icon>
+            <span>Dépenses PLF ({{ missionNodes().length }} missions)</span>
+            @if (modifiedMissionsCount() > 0) {
+            <span class=" text-xs" [class.text-amber-300]="activeWorkbenchTab() === 'depenses'"
+              [class.text-blue-400]="activeWorkbenchTab() !== 'depenses'">
+              · {{ modifiedMissionsCount() }} modif.
+            </span>
+            }
+          </button>
+
+          <button type="button" (click)="activeWorkbenchTab.set('recettes')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="activeWorkbenchTab() === 'recettes'"
+            [class.text-white]="activeWorkbenchTab() === 'recettes'"
+            [class.text-slate-600]="activeWorkbenchTab() !== 'recettes'">
+            <mat-icon class="text-[16px]! leading-none!">receipt_long</mat-icon>
+            <span>Recettes PLF ({{ receiptLines().length }} lignes)</span>
+            @if (modifiedReceiptsCount() > 0) {
+            <span class=" text-xs" [class.text-amber-300]="activeWorkbenchTab() === 'recettes'"
+              [class.text-blue-400]="activeWorkbenchTab() !== 'recettes'">
+              · {{ modifiedReceiptsCount() }} modif.
+            </span>
+            }
+          </button>
+
+          @if (simSummary().hasSocialData) {
+          <button type="button" (click)="activeWorkbenchTab.set('protection_sociale')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-teal-700]="activeWorkbenchTab() === 'protection_sociale'"
+            [class.text-white]="activeWorkbenchTab() === 'protection_sociale'"
+            [class.text-slate-600]="activeWorkbenchTab() !== 'protection_sociale'">
+            <mat-icon class="text-[16px]! leading-none!">health_and_safety</mat-icon>
+            <span>Protection sociale ({{ socialRiskNodes().length }} risques)</span>
+            @if (modifiedSocialRisksCount() > 0) {
+            <span class=" text-xs" [class.text-amber-200]="activeWorkbenchTab() === 'protection_sociale'"
+              [class.text-teal-700]="activeWorkbenchTab() !== 'protection_sociale'">
+              · {{ modifiedSocialRisksCount() }} modif.
+            </span>
+            }
+          </button>
+          }
+
+          <button type="button" (click)="activeWorkbenchTab.set('changes')"
+            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="activeWorkbenchTab() === 'changes'"
+            [class.text-white]="activeWorkbenchTab() === 'changes'"
+            [class.text-slate-600]="activeWorkbenchTab() !== 'changes'">
+            <mat-icon class="text-[16px]! leading-none!">checklist</mat-icon>
+            <span>Leviers modifiés ({{ totalModifiedCount() }})</span>
+          </button>
+        </div>
+
+        <!-- Search Input (for Dépenses, Recettes and Protection sociale) -->
+        @if (activeWorkbenchTab() !== 'changes') {
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative w-full sm:w-72">
+            <mat-icon class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2  text-slate-400">
+              search
+            </mat-icon>
+            <input type="search" [value]="searchQuery()" (input)="onSearchInput($event)" [placeholder]="
+                  activeWorkbenchTab() === 'depenses'
+                    ? 'Filtrer mission, programme, ministère...'
+                    : activeWorkbenchTab() === 'recettes'
+                      ? 'Filtrer impôt, taxe, PSR, code...'
+                      : 'Filtrer un risque social (Vieillesse, Santé...)'
+                " aria-label="Filtrer les leviers budgétaires"
+              class="h-9 w-full rounded-lg bg-white pl-9 pr-3 text-xs text-blue-400 placeholder:text-slate-400 focus:outline-2 focus:outline-blue-600" />
+          </div>
+
+          <button type="button" (click)="onlyModifiedFilter.update(toggleBool)"
+            class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-50]="onlyModifiedFilter()" [class.text-blue-900]="onlyModifiedFilter()"
+            [class.bg-white]="!onlyModifiedFilter()" [class.text-slate-600]="!onlyModifiedFilter()">
+            <mat-icon class="text-[15px]! leading-none!">
+              {{ onlyModifiedFilter() ? 'check_box' : 'check_box_outline_blank' }}
+            </mat-icon>
+            <span>Modifiés uniquement</span>
+          </button>
+        </div>
+        }
+      </div>
+
+      <!-- Secondary Filter & Bulk Levers Row -->
+      @if (activeWorkbenchTab() === 'depenses') {
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t /70 pt-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Axis Toggle: Missions & Programmes vs Titres -->
+          <div class="inline-flex rounded-lg bg-white p-0.5" role="group" aria-label="Axe d'ajustement des dépenses">
+            <button type="button" (click)="expenseAxis.set('mission')"
+              class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              [class.bg-blue-700]="expenseAxis() === 'mission'" [class.text-white]="expenseAxis() === 'mission'"
+              [class.text-slate-600]="expenseAxis() !== 'mission'">
+              Missions & Programmes
+            </button>
+            <button type="button" (click)="expenseAxis.set('titre')"
+              class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              [class.bg-blue-700]="expenseAxis() === 'titre'" [class.text-white]="expenseAxis() === 'titre'"
+              [class.text-slate-600]="expenseAxis() !== 'titre'">
+              Par Titre (Salaires & Retraites)
+            </button>
+          </div>
+
+          @if (expenseAxis() === 'mission') {
+          <!-- Quick Focus: Tout / Salaires (T2) / Retraites (T2) -->
+          <div class="inline-flex rounded-lg bg-white p-0.5" role="group"
+            aria-label="Filtrer le classement par personnel">
+            <button type="button" (click)="selectedTitreFilter.set('ALL')"
+              class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              [class.bg-blue-700]="selectedTitreFilter() === 'ALL'" [class.text-white]="selectedTitreFilter() === 'ALL'"
+              [class.text-slate-600]="selectedTitreFilter() !== 'ALL'">
+              Tout
+            </button>
+            <button type="button" (click)="selectedTitreFilter.set('2-ACT')"
+              class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              [class.bg-blue-700]="selectedTitreFilter() === '2-ACT'"
+              [class.text-white]="selectedTitreFilter() === '2-ACT'"
+              [class.text-slate-600]="selectedTitreFilter() !== '2-ACT'">
+              Salaires (T2)
+            </button>
+            <button type="button" (click)="selectedTitreFilter.set('2-RET')"
+              class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              [class.bg-teal-700]="selectedTitreFilter() === '2-RET'"
+              [class.text-white]="selectedTitreFilter() === '2-RET'"
+              [class.text-slate-600]="selectedTitreFilter() !== '2-RET'">
+              Retraites (T2)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="sim-titre-filter" class="text-xs font-medium text-slate-500">Nature :</label>
+            <select id="sim-titre-filter" [value]="selectedTitreFilter()" (change)="onTitreSelect($event)"
+              class="h-8 rounded-lg bg-white px-2.5 text-xs font-medium text-slate-800 focus:outline-2 focus:outline-blue-600">
+              <option value="ALL">Tous les titres & natures</option>
+              @for (t of natureOptions; track t.code) {
+              <option [value]="t.code">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <button type="button" (click)="expandAllVisibleMissions()"
+            class="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0">
+            Tout déplier
+          </button>
+          <button type="button" (click)="collapseAllMissions()"
+            class="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0">
+            Tout replier
+          </button>
+          }
+        </div>
+
+        <!-- Quick Bulk Adjustment on Filtered Expenses -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500 font-medium mr-1">Ajuster la vue :</span>
+          @for (pct of bulkSteps; track pct) {
+          <button type="button" (click)="applyBulkToVisibleExpenses(pct)"
+            class="rounded-md bg-white px-2 py-1   text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0">
+            {{ pct > 0 ? '+' : '' }}{{ pct }}%
+          </button>
+          }
+          <button type="button" (click)="resetVisibleExpenses()"
+            class="rounded-md bg-white px-2 py-1   text-xs font-semibold text-slate-500 hover:text-blue-400 hover:bg-slate-100 whitespace-nowrap shrink-0">
+            Base (0%)
+          </button>
+        </div>
+      </div>
+      } @else if (activeWorkbenchTab() === 'recettes') {
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t /70 pt-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          @for (cat of receiptFilterTabs; track cat.id) {
+          <button type="button" (click)="selectedReceiptCategory.set(cat.id)"
+            class="rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-700]="selectedReceiptCategory() === cat.id"
+            [class.text-white]="selectedReceiptCategory() === cat.id"
+            [class.bg-white]="selectedReceiptCategory() !== cat.id"
+            [class.text-slate-700]="selectedReceiptCategory() !== cat.id">
+            {{ cat.label }}
+          </button>
+          }
+
+          <button type="button" (click)="showZeroReceipts.update(toggleBool)"
+            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+            [class.bg-blue-50]="showZeroReceipts()" [class.text-blue-900]="showZeroReceipts()"
+            [class.bg-white]="!showZeroReceipts()" [class.text-slate-600]="!showZeroReceipts()">
+            <mat-icon class="text-[14px]! leading-none!">
+              {{ showZeroReceipts() ? 'check_box' : 'check_box_outline_blank' }}
+            </mat-icon>
+            <span>Inclure lignes à 0 €</span>
+          </button>
+        </div>
+
+        <!-- Quick Bulk Adjustment on Filtered Receipts -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500 font-medium mr-1">Ajuster la vue :</span>
+          @for (pct of bulkSteps; track pct) {
+          <button type="button" (click)="applyBulkToVisibleReceipts(pct)"
+            class="rounded-md bg-white px-2 py-1   text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0">
+            {{ pct > 0 ? '+' : '' }}{{ pct }}%
+          </button>
+          }
+          <button type="button" (click)="resetVisibleReceipts()"
+            class="rounded-md bg-white px-2 py-1   text-xs font-semibold text-slate-500 hover:text-blue-400 hover:bg-slate-100 whitespace-nowrap shrink-0">
+            Base (0%)
+          </button>
+        </div>
+      </div>
+      } @else if (activeWorkbenchTab() === 'protection_sociale') {
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t /70 pt-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" (click)="expandAllSocial()"
+            class="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0">
+            Tout déplier
+          </button>
+          <button type="button" (click)="collapseAllSocial()"
+            class="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0">
+            Tout replier
+          </button>
+          <p class="text-xs text-slate-600">
+            Comptes DREES {{ simSummary().socialYear }} · La part État (<span
+              class=" font-semibold text-amber-800">S13111</span>) est ajustée proportionnellement et déduite
+            du total consolidé pour éviter les doubles comptes avec le PLF. Dépliez un risque pour ajuster ses
+            sous-risques, fonctions et prestations.
+          </p>
+        </div>
+
+        <!-- Quick Bulk Adjustment on Filtered Social Risks -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500 font-medium mr-1">Ajuster la vue :</span>
+          @for (pct of bulkSteps; track pct) {
+          <button type="button" (click)="applyBulkToVisibleSocialRisks(pct)"
+            class="rounded-md bg-white px-2 py-1   text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0">
+            {{ pct > 0 ? '+' : '' }}{{ pct }}%
+          </button>
+          }
+          <button type="button" (click)="resetVisibleSocialRisks()"
+            class="rounded-md bg-white px-2 py-1   text-xs font-semibold text-slate-500 hover:text-blue-400 hover:bg-slate-100 whitespace-nowrap shrink-0">
+            Base (0%)
+          </button>
+        </div>
+      </div>
+      }
+    </div>
+
+    <!-- TAB 1: DÉPENSES (MISSIONS & PROGRAMMES OR TITRES) -->
+    @if (activeWorkbenchTab() === 'depenses') {
+    @if (expenseAxis() === 'mission') {
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[920px] text-left text-xs">
+        <thead>
+          <tr class="border-b  bg-slate-50/50 text-xs text-slate-500">
+            <th class="py-2.5 pl-5 pr-3 font-semibold">Mission / Programme</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Base PLF (CP)</th>
+            <th class="py-2.5 px-3 font-semibold w-64">Curseur & Variation (%)</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">
+              Montant simulé ({{ unitLabel() }})
+            </th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Écart (€)</th>
+            <th class="py-2.5 pl-2 pr-5 text-right font-semibold w-12">Reset</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (m of displayedMissions(); track m.code) {
+          <!-- Mission Row -->
+          <tr class="transition-colors hover:bg-slate-50/80" [class.bg-blue-50/30]="m.isModified">
+            <td class="py-3 pl-5 pr-3">
+              <div class="flex items-start gap-2.5">
+                <button type="button" (click)="toggleMission(m.code)"
+                  [attr.aria-label]="'Déplier les programmes de ' + m.label"
+                  class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-slate-500 hover:bg-slate-100 hover:text-blue-400">
+                  <mat-icon class="text-[16px]! leading-none! transition-transform"
+                    [class.rotate-90]="isMissionExpanded(m.code)">
+                    chevron_right
+                  </mat-icon>
+                </button>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <span class=" text-xs font-bold text-blue-400">{{ m.code }}</span>
+                    <button type="button" (click)="toggleMission(m.code)"
+                      class="text-left text-sm font-semibold text-blue-400 hover:text-blue-400">
+                      {{ m.label }}
+                    </button>
+                    @if (m.isDebtMission) {
+                    <span class="text-xs font-medium text-red-600">· Charge de la dette</span>
+                    }
+                    @if (m.isRdMission) {
+                    <span class="text-xs font-medium text-amber-700">· Dégrèvements fiscaux</span>
+                    }
+                  </div>
+                  <div class="mt-0.5 text-xs text-slate-500">
+                    {{ m.ministere }} · {{ m.programmes.length }} programme(s) · {{ fmtPct(m.sharePct) }} du périmètre
+                  </div>
+                  @if (selectedTitreFilter() === 'ALL' && (m.salairesSimCp > 0 || m.retraitesSimCp > 0)) {
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5   text-xs tabular-nums">
+                    <span class="text-blue-400">
+                      Salaires (T2) : {{ fmtCompact(m.salairesSimCp) }}
+                    </span>
+                    <span class="text-slate-300" aria-hidden="true">·</span>
+                    <span class="text-teal-700">
+                      Retraites (T2) : {{ fmtCompact(m.retraitesSimCp) }}
+                    </span>
+                  </div>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3 px-3 text-right   text-slate-600 tabular-nums whitespace-nowrap">
+              {{ fmtCompact(m.baseCp) }}
+            </td>
+
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <input type="range" min="-50" max="50" step="1" [value]="clampPct(m.deltaPct, -50, 50)"
+                  (input)="onMissionSlider(m, $event)" [attr.aria-label]="'Curseur en pourcentage pour ' + m.label"
+                  class="w-32 accent-blue-700" />
+                <div class="relative flex items-center">
+                  <input type="text" inputmode="decimal" [value]="getPctDisplayValue('m-pct:' + m.code, m.deltaPct)"
+                    (focus)="startEdit('m-pct:' + m.code, formatEditablePct(m.deltaPct))"
+                    (input)="onMissionPctInput(m, $event)" (blur)="endEdit('m-pct:' + m.code)"
+                    [attr.aria-label]="'Pourcentage de variation pour ' + m.label"
+                    class="h-8 w-16 rounded-md bg-white pr-5 pl-1.5 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                  <span class="pointer-events-none absolute right-1.5   text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3 px-3 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <input type="text" inputmode="decimal" [value]="getAmountDisplayValue('m-amt:' + m.code, m.simCp)"
+                  (focus)="startEdit('m-amt:' + m.code, formatEditableAmount(m.simCp))"
+                  (input)="onMissionAmountInput(m, $event)" (blur)="endEdit('m-amt:' + m.code)"
+                  [attr.aria-label]="'Montant simulé pour ' + m.label"
+                  class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+              </div>
+            </td>
+
+            <td class="py-3 px-3 text-right   font-semibold tabular-nums whitespace-nowrap">
+              @if (hasSignificantDelta(m.deltaEur)) {
+              <span [class.text-slate-800]="m.deltaEur < 0" [class.text-red-600]="m.deltaEur > 0">
+                {{ fmtSigned(m.deltaEur) }}
+              </span>
+              } @else {
+              <span class="text-slate-400">—</span>
+              }
+            </td>
+
+            <td class="py-3 pl-2 pr-5 text-right">
+              <button type="button" [disabled]="!m.isModified" (click)="resetMission(m)"
+                title="Rétablir la mission au niveau voté"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
+                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+              </button>
+            </td>
+          </tr>
+
+          <!-- Expanded Programmes for this Mission -->
+          @if (isMissionExpanded(m.code)) {
+          @for (p of m.programmes; track p.key) {
+          <tr class="bg-slate-50/70 transition-colors hover:bg-slate-100/70" [class.bg-blue-50/40]="p.isModified">
+            <td class="py-2.5 pl-12 pr-3">
+              <div class="flex items-start gap-2">
+                @if (p.natureRows.length > 1) {
+                <button type="button" (click)="toggleProgramme(p.key)"
+                  [attr.aria-label]="'Déplier les natures et salaires/retraites du programme ' + p.label"
+                  class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md  bg-white text-slate-500 hover:bg-slate-100 hover:text-blue-400">
+                  <mat-icon class="text-[14px]! leading-none! transition-transform"
+                    [class.rotate-90]="isProgrammeExpanded(p.key)">
+                    chevron_right
+                  </mat-icon>
+                </button>
+                } @else {
+                <span class="w-5 shrink-0"></span>
+                }
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <span class=" text-xs font-semibold text-slate-500">
+                      Prog. {{ p.code }}
+                    </span>
+                    @if (p.natureRows.length > 1) {
+                    <button type="button" (click)="toggleProgramme(p.key)"
+                      class="text-left text-xs font-medium text-slate-800 hover:text-blue-400">
+                      {{ p.label }}
+                    </button>
+                    } @else {
+                    <span class="text-xs font-medium text-slate-800">{{ p.label }}</span>
+                    }
+                  </div>
+                  @if (selectedTitreFilter() === 'ALL' && (p.salairesSimCp > 0 || p.retraitesSimCp > 0)) {
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5   text-xs tabular-nums">
+                    <span class="text-blue-400">Salaires : {{ fmtCompact(p.salairesSimCp) }}</span>
+                    <span class="text-slate-300" aria-hidden="true">·</span>
+                    <span class="text-teal-700">Retraites : {{ fmtCompact(p.retraitesSimCp) }}</span>
+                    <span class="text-slate-300" aria-hidden="true">·</span>
+                    <span class="text-slate-500">{{ p.titreSummary }}</span>
+                  </div>
+                  } @else {
+                  <div class="mt-0.5   text-xs text-slate-500">
+                    {{ p.titreSummary }}
+                  </div>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <td class="py-2.5 px-3 text-right   text-xs text-slate-500 tabular-nums whitespace-nowrap">
+              {{ fmtCompact(p.baseCp) }}
+            </td>
+
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2">
+                <input type="range" min="-50" max="50" step="1" [value]="clampPct(p.deltaPct, -50, 50)"
+                  (input)="onProgrammeSlider(p, $event)"
+                  [attr.aria-label]="'Curseur en pourcentage pour programme ' + p.label" class="w-32 accent-blue-700" />
+                <div class="relative flex items-center">
+                  <input type="text" inputmode="decimal" [value]="getPctDisplayValue('p-pct:' + p.key, p.deltaPct)"
+                    (focus)="startEdit('p-pct:' + p.key, formatEditablePct(p.deltaPct))"
+                    (input)="onProgrammePctInput(p, $event)" (blur)="endEdit('p-pct:' + p.key)"
+                    [attr.aria-label]="'Pourcentage pour programme ' + p.label"
+                    class="h-7 w-16 rounded-md bg-white pr-5 pl-1.5 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                  <span class="pointer-events-none absolute right-1.5   text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-2.5 px-3 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <input type="text" inputmode="decimal" [value]="getAmountDisplayValue('p-amt:' + p.key, p.simCp)"
+                  (focus)="startEdit('p-amt:' + p.key, formatEditableAmount(p.simCp))"
+                  (input)="onProgrammeAmountInput(p, $event)" (blur)="endEdit('p-amt:' + p.key)"
+                  [attr.aria-label]="'Montant simulé pour programme ' + p.label"
+                  class="h-7 w-24 rounded-md bg-white px-2 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+              </div>
+            </td>
+
+            <td class="py-2.5 px-3 text-right   text-xs font-semibold tabular-nums whitespace-nowrap">
+              @if (hasSignificantDelta(p.deltaEur)) {
+              <span [class.text-slate-800]="p.deltaEur < 0" [class.text-red-600]="p.deltaEur > 0">
+                {{ fmtSigned(p.deltaEur) }}
+              </span>
+              } @else {
+              <span class="text-slate-400">—</span>
+              }
+            </td>
+
+            <td class="py-2.5 pl-2 pr-5 text-right">
+              <button type="button" [disabled]="!p.isModified" (click)="resetProgramme(p)"
+                title="Rétablir le programme au niveau voté"
+                class="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
+                <mat-icon class="text-[14px]! leading-none!">restart_alt</mat-icon>
+              </button>
+            </td>
+          </tr>
+
+          <!-- Level 3: Expanded Nature Rows inside Programme (Salaires T2 / Retraites T2 / T3 / T5 / T6...) -->
+          @if (isProgrammeExpanded(p.key)) {
+          @for (nr of p.natureRows; track nr.bucket.key) {
+          <tr class="bg-white transition-colors hover:bg-slate-50" [class.bg-blue-50/30]="nr.isModified">
+            <td class="py-2 pl-20 pr-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-800">{{ nr.bucket.natureLabel }}</span>
+                <span class=" text-xs text-slate-400">({{ fmtPct(nr.shareInProgPct) }})</span>
+              </div>
+            </td>
+
+            <td class="py-2 px-3 text-right   text-xs text-slate-500 tabular-nums whitespace-nowrap">
+              {{ fmtCompact(nr.baseCp) }}
+            </td>
+
+            <td class="py-2 px-3">
+              <div class="flex items-center gap-2">
+                <input type="range" min="-50" max="50" step="1" [value]="clampPct(nr.deltaPct, -50, 50)"
+                  (input)="onBucketSlider(nr.bucket, $event)"
+                  [attr.aria-label]="'Curseur pour ' + nr.bucket.natureLabel + ' du programme ' + p.label"
+                  class="w-32 accent-slate-700" />
+                <div class="relative flex items-center">
+                  <input type="text" inputmode="decimal"
+                    [value]="getPctDisplayValue('b-pct:' + nr.bucket.key, nr.deltaPct)"
+                    (focus)="startEdit('b-pct:' + nr.bucket.key, formatEditablePct(nr.deltaPct))"
+                    (input)="onBucketPctInput(nr.bucket, $event)" (blur)="endEdit('b-pct:' + nr.bucket.key)"
+                    [attr.aria-label]="'Pourcentage pour ' + nr.bucket.natureLabel"
+                    class="h-7 w-16 rounded-md bg-white pr-5 pl-1.5 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                  <span class="pointer-events-none absolute right-1.5   text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-2 px-3 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <input type="text" inputmode="decimal"
+                  [value]="getAmountDisplayValue('b-amt:' + nr.bucket.key, nr.simCp)"
+                  (focus)="startEdit('b-amt:' + nr.bucket.key, formatEditableAmount(nr.simCp))"
+                  (input)="onBucketAmountInput(nr.bucket, $event)" (blur)="endEdit('b-amt:' + nr.bucket.key)"
+                  [attr.aria-label]="'Montant simulé pour ' + nr.bucket.natureLabel"
+                  class="h-7 w-24 rounded-md bg-white px-2 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+              </div>
+            </td>
+
+            <td class="py-2 px-3 text-right   text-xs font-semibold tabular-nums whitespace-nowrap">
+              @if (hasSignificantDelta(nr.deltaEur)) {
+              <span [class.text-slate-800]="nr.deltaEur < 0" [class.text-red-600]="nr.deltaEur > 0">
+                {{ fmtSigned(nr.deltaEur) }}
+              </span>
+              } @else {
+              <span class="text-slate-400">—</span>
+              }
+            </td>
+
+            <td class="py-2 pl-2 pr-5 text-right">
+              <button type="button" [disabled]="!nr.isModified" (click)="resetBucket(nr.bucket)"
+                title="Rétablir cette nature au niveau voté"
+                class="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
+                <mat-icon class="text-[14px]! leading-none!">restart_alt</mat-icon>
+              </button>
+            </td>
+          </tr>
+          }
+          }
+          }
+          }
+          } @empty {
+          <tr>
+            <td colspan="6" class="py-12 text-center text-sm text-slate-500">
+              Aucune mission ou programme ne correspond à votre filtre.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else {
+    <!-- Par Titre Comptable (avec différenciation Titre 2 Salaires vs Retraites) -->
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[900px] text-left text-xs">
+        <thead>
+          <tr class="border-b  bg-slate-50/50 text-xs text-slate-500">
+            <th class="py-2.5 pl-5 pr-3 font-semibold">Titre & Nature comptable (Salaires T2 / Retraites T2 séparés)
+            </th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Base PLF (CP)</th>
+            <th class="py-2.5 px-3 font-semibold w-64">Curseur & Variation (%)</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">
+              Montant simulé ({{ unitLabel() }})
+            </th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Écart (€)</th>
+            <th class="py-2.5 pl-2 pr-5 text-right font-semibold w-12">Reset</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (t of displayedTitres(); track t.natureCode) {
+          <tr class="transition-colors hover:bg-slate-50/80" [class.bg-blue-50/30]="t.isModified">
+            <td class="py-3.5 pl-5 pr-3">
+              <div class="flex items-start gap-2.5">
+                <div>
+                  <div class="text-sm font-semibold text-blue-400">{{ t.label }}</div>
+                  <div class="mt-0.5 text-xs text-slate-500">
+                    {{ t.description }} · {{ fmtPct(t.sharePct) }} du BG
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 text-right   text-slate-600 tabular-nums whitespace-nowrap">
+              {{ fmtCompact(t.baseCp) }}
+            </td>
+
+            <td class="py-3.5 px-3">
+              <div class="flex items-center gap-2">
+                <input type="range" min="-50" max="50" step="1" [value]="clampPct(t.deltaPct, -50, 50)"
+                  (input)="onTitreSlider(t, $event)" [attr.aria-label]="'Curseur pour ' + t.label"
+                  class="w-32 accent-blue-700" />
+                <div class="relative flex items-center">
+                  <input type="text" inputmode="decimal"
+                    [value]="getPctDisplayValue('t-pct:' + t.natureCode, t.deltaPct)"
+                    (focus)="startEdit('t-pct:' + t.natureCode, formatEditablePct(t.deltaPct))"
+                    (input)="onTitrePctInput(t, $event)" (blur)="endEdit('t-pct:' + t.natureCode)"
+                    [attr.aria-label]="'Pourcentage pour ' + t.label"
+                    class="h-8 w-16 rounded-md bg-white pr-5 pl-1.5 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                  <span class="pointer-events-none absolute right-1.5   text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <input type="text" inputmode="decimal" [value]="getAmountDisplayValue('t-amt:' + t.natureCode, t.simCp)"
+                  (focus)="startEdit('t-amt:' + t.natureCode, formatEditableAmount(t.simCp))"
+                  (input)="onTitreAmountInput(t, $event)" (blur)="endEdit('t-amt:' + t.natureCode)"
+                  [attr.aria-label]="'Montant simulé pour ' + t.label"
+                  class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 text-right   font-semibold tabular-nums whitespace-nowrap">
+              @if (hasSignificantDelta(t.deltaEur)) {
+              <span [class.text-slate-800]="t.deltaEur < 0" [class.text-red-600]="t.deltaEur > 0">
+                {{ fmtSigned(t.deltaEur) }}
+              </span>
+              } @else {
+              <span class="text-slate-400">—</span>
+              }
+            </td>
+
+            <td class="py-3.5 pl-2 pr-5 text-right">
+              <button type="button" [disabled]="!t.isModified" (click)="resetTitre(t)"
+                title="Rétablir ce titre au niveau voté"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
+                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+              </button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+    }
+
+    <!-- TAB 2: RECETTES (CATEGORY MACRO-LEVERS + EDITABLE TAX LINES) -->
+    @else if (activeWorkbenchTab() === 'recettes') {
+    <!-- 4 Category Macro Levers Strip -->
+    <div class="grid grid-cols-1 gap-3 border-b  bg-slate-50/40 p-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (cat of receiptCategories(); track cat.category) {
+      <div class="rounded-xl p-3.5 transition-colors" [class.bg-blue-50/30]="cat.isModified"
+        [class.bg-white]="!cat.isModified">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="truncate text-xs font-bold text-blue-400">{{ cat.shortLabel }}</span>
+            </div>
+            <div class="mt-0.5 text-xs text-slate-500">
+              {{ cat.isDeduction ? 'Prélèvement (− sur net)' : 'Ressource (+ sur net)' }}
+            </div>
+          </div>
+          @if (cat.isModified) {
+          <button type="button" (click)="resetReceiptCategory(cat)" title="Rétablir la catégorie"
+            class="text-slate-400 hover:text-blue-400">
+            <mat-icon class="text-[15px]! leading-none!">restart_alt</mat-icon>
+          </button>
+          }
+        </div>
+
+        <div class="mt-2 flex items-baseline justify-between   tabular-nums">
+          <span class="text-base font-bold text-blue-400">
+            {{ cat.isDeduction ? '−' : '' }}{{ fmtCompact(cat.simAmount) }}
+          </span>
+          <span class="text-xs font-semibold"
+            [class.text-slate-800]="(!cat.isDeduction && cat.deltaEur > 1000) || (cat.isDeduction && cat.deltaEur < -1000)"
+            [class.text-red-600]="(!cat.isDeduction && cat.deltaEur < -1000) || (cat.isDeduction && cat.deltaEur > 1000)"
+            [class.text-slate-400]="!hasSignificantDelta(cat.deltaEur)">
+            {{ hasSignificantDelta(cat.deltaEur) ? fmtSignedPct(cat.deltaPct) : '0,0 %' }}
+          </span>
+        </div>
+
+        <div class="mt-2 flex items-center gap-2">
+          <input type="range" min="-50" max="50" step="1" [value]="clampPct(cat.deltaPct, -50, 50)"
+            (input)="onReceiptCategorySlider(cat, $event)" [attr.aria-label]="'Curseur global pour ' + cat.label"
+            class="w-full accent-blue-700" />
+          <span class=" text-xs text-slate-500 tabular-nums whitespace-nowrap">
+            Base {{ fmtCompact(cat.baseAmount) }}
+          </span>
+        </div>
+      </div>
+      }
+    </div>
+
+    <!-- Detailed Receipt Lines Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[920px] text-left text-xs">
+        <thead>
+          <tr class="border-b  bg-slate-50/50 text-xs text-slate-500">
+            <th class="py-2.5 pl-5 pr-3 font-semibold">Code & Libellé de la ligne de recette</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Base PLF</th>
+            <th class="py-2.5 px-3 font-semibold w-64">Curseur & Variation (%)</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">
+              Montant simulé ({{ unitLabel() }})
+            </th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Impact solde (€)</th>
+            <th class="py-2.5 pl-2 pr-5 text-right font-semibold w-12">Reset</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (item of displayedReceipts(); track item.key) {
+          <tr class="transition-colors hover:bg-slate-50/80" [class.bg-blue-50/30]="item.isModified">
+            <td class="py-3 pl-5 pr-3">
+              <div class="flex flex-wrap items-baseline gap-2">
+                <span class=" text-xs font-semibold text-slate-500">{{ item.row.code }}</span>
+                <span class="text-xs font-semibold text-blue-400">{{ item.row.label }}</span>
+              </div>
+              <div class="mt-0.5 text-xs text-slate-500">
+                {{ item.row.rawType }}
+                @if (item.isDeduction) {
+                <span class="font-semibold text-amber-700"> · Déduction sur recettes brutes</span>
+                }
+              </div>
+            </td>
+
+            <td class="py-3 px-3 text-right   text-slate-600 tabular-nums whitespace-nowrap">
+              {{ item.isDeduction && item.baseAmount > 0 ? '−' : '' }}{{ fmtCompact(item.baseAmount) }}
+            </td>
+
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <input type="range" min="-100" max="100" step="1" [disabled]="item.baseAmount <= 0"
+                  [value]="clampPct(item.deltaPct, -100, 100)" (input)="onReceiptSlider(item, $event)"
+                  [attr.aria-label]="'Curseur en pourcentage pour ' + item.row.label"
+                  class="w-32 accent-blue-700 disabled:opacity-35" />
+                <div class="relative flex items-center">
+                  <input type="text" inputmode="decimal" [disabled]="item.baseAmount <= 0"
+                    [value]="getPctDisplayValue('r-pct:' + item.key, item.deltaPct)"
+                    (focus)="startEdit('r-pct:' + item.key, formatEditablePct(item.deltaPct))"
+                    (input)="onReceiptPctInput(item, $event)" (blur)="endEdit('r-pct:' + item.key)"
+                    [attr.aria-label]="'Pourcentage pour ' + item.row.label"
+                    class="h-8 w-16 rounded-md bg-white pr-5 pl-1.5 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600 disabled:bg-slate-100 disabled:text-slate-400" />
+                  <span class="pointer-events-none absolute right-1.5   text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3 px-3 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <input type="text" inputmode="decimal"
+                  [value]="getAmountDisplayValue('r-amt:' + item.key, item.simAmount)"
+                  (focus)="startEdit('r-amt:' + item.key, formatEditableAmount(item.simAmount))"
+                  (input)="onReceiptAmountInput(item, $event)" (blur)="endEdit('r-amt:' + item.key)"
+                  [attr.aria-label]="'Montant simulé pour ' + item.row.label"
+                  class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+              </div>
+            </td>
+
+            <td class="py-3 px-3 text-right   font-semibold tabular-nums whitespace-nowrap">
+              @let soldeImpact = item.isDeduction ? -item.deltaEur : item.deltaEur;
+              @if (hasSignificantDelta(soldeImpact)) {
+              <span [class.text-slate-800]="soldeImpact > 0" [class.text-red-600]="soldeImpact < 0">
+                {{ fmtSigned(soldeImpact) }}
+              </span>
+              } @else {
+              <span class="text-slate-400">—</span>
+              }
+            </td>
+
+            <td class="py-3 pl-2 pr-5 text-right">
+              <button type="button" [disabled]="!item.isModified" (click)="resetReceiptLine(item)"
+                title="Rétablir cette ligne au niveau voté"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
+                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+              </button>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="py-12 text-center text-sm text-slate-500">
+              Aucune ligne de recette ne correspond à votre filtre.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (financingLines().length > 0) {
+    <div class="border-t  bg-teal-50/20 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">
+            Financement de la protection sociale ({{ budget.socialFinancingSummary().year }})
+          </h3>
+          <p class="text-xs text-slate-500">
+            Ressources des régimes sociaux. Les transferts d’origine État sont neutralisés dans les recettes
+            consolidées.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" (click)="applyBulkToFinancing(5)"
+            class="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50">+5
+            %</button>
+          <button type="button" (click)="applyBulkToFinancing(-5)"
+            class="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50">−5
+            %</button>
+          <button type="button" (click)="resetAllFinancing()" [disabled]="modifiedFinancingCount() === 0"
+            class="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40">Rétablir</button>
+        </div>
+      </div>
+
+      <div class="mt-3 divide-y divide-slate-100 rounded-lg bg-white">
+        @for (line of financingLines(); track line.key) {
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
+          <div class="min-w-0">
+            <div class="truncate font-semibold text-blue-400" [title]="line.label">{{ line.label }}</div>
+            <div class=" text-xs text-slate-500 tabular-nums">
+              Base {{ fmtCompact(line.baseAmount) }}
+              @if (line.isModified) { · {{ fmtSignedPct(line.deltaPct) }} }
+              @if (line.includesEtat) { · <span class="text-amber-700">neutralisé en consolidé</span> }
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-1.5">
+            <input type="text" inputmode="decimal" [value]="getAmountDisplayValue('f-amt:' + line.key, line.simAmount)"
+              (focus)="startEdit('f-amt:' + line.key, formatEditableAmount(line.simAmount))"
+              (input)="onFinancingAmountInput(line, $event)" (blur)="endEdit('f-amt:' + line.key)"
+              [attr.aria-label]="'Montant simulé pour ' + line.label"
+              class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
+            <span class="w-7 text-left   text-xs text-slate-500">{{ unitLabel() }}</span>
+            <button type="button" [disabled]="!line.isModified" (click)="resetFinancingLine(line)" title="Rétablir"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-25 disabled:pointer-events-none">
+              <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+            </button>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+    }
+    }
+
+    <!-- TAB 3: PROTECTION SOCIALE (6 GRANDS RISQUES) -->
+    @else if (activeWorkbenchTab() === 'protection_sociale') {
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[920px] text-left text-xs">
+        <thead>
+          <tr class="border-b  bg-slate-50/50 text-xs text-slate-500">
+            <th class="py-2.5 pl-5 pr-3 font-semibold">Risque social (prestations tous régimes)</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Base DREES</th>
+            <th class="py-2.5 px-3 font-semibold w-64">Curseur & Variation (%)</th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">
+              Montant simulé ({{ unitLabel() }})
+            </th>
+            <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Écart (€)</th>
+            <th class="py-2.5 pl-2 pr-5 text-right font-semibold w-12">Reset</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (risk of visibleSocialRows(); track risk.code) {
+          <tr class="transition-colors hover:bg-slate-50/80" [class.bg-teal-50/35]="risk.isModified"
+            [class.bg-slate-50/50]="risk.depth > 0 && !risk.isModified">
+            <td class="py-3 pr-3" [style.padding-left.px]="20 + risk.depth * 22">
+              <div class="flex items-start gap-2.5">
+                @if (risk.children.length > 0) {
+                <button type="button" (click)="toggleSocial(risk.code)"
+                  [attr.aria-label]="'Déplier le détail de ' + risk.label"
+                  [attr.aria-expanded]="isSocialExpanded(risk.code)"
+                  class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-slate-500 hover:bg-slate-100 hover:text-blue-400">
+                  <mat-icon class="text-[16px]! leading-none! transition-transform"
+                    [class.rotate-90]="isSocialExpanded(risk.code) || searchQuery().trim() !== ''">
+                    chevron_right
+                  </mat-icon>
+                </button>
+                } @else {
+                <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center" aria-hidden="true">
+                </span>
+                }
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <span class=" text-xs font-bold text-slate-500">{{ risk.code }}</span>
+                    @if (risk.children.length > 0) {
+                    <button type="button" (click)="toggleSocial(risk.code)"
+                      class="text-left font-semibold text-blue-400 hover:text-teal-700"
+                      [class.text-sm]="risk.depth === 0" [class.text-xs]="risk.depth > 0">
+                      {{ risk.label }}
+                    </button>
+                    } @else {
+                    <span class="font-semibold text-blue-400" [class.text-sm]="risk.depth === 0"
+                      [class.text-xs]="risk.depth > 0">
+                      {{ risk.label }}
+                    </span>
+                    }
+                    <span class=" text-xs text-slate-500">
+                      ({{ fmtPct(risk.sharePct) }}{{ risk.depth > 0 ? ' du parent' : '' }})
+                    </span>
+                  </div>
+                  @if (risk.depth === 0) {
+                  <div class="mt-0.5 text-xs text-slate-500">
+                    {{ risk.description }}
+                  </div>
+                  <div class="mt-0.5 flex flex-wrap items-center gap-2   text-xs tabular-nums">
+                    <span class="text-teal-800">Hors État : {{ fmtCompact(risk.horsEtatSimAmount) }}</span>
+                    <span class="text-slate-300" aria-hidden="true">·</span>
+                    <span class="text-amber-800">Part État S13111 : {{ fmtCompact(risk.simEtatAmount) }}</span>
+                  </div>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 text-right   text-slate-600 tabular-nums whitespace-nowrap">
+              {{ fmtCompact(risk.baseAmount) }}
+            </td>
+
+            <td class="py-3.5 px-3">
+              <div class="flex items-center gap-2">
+                @if (risk.depth === 0) {
+                <input type="range" min="-50" max="50" step="1" [value]="clampPct(risk.deltaPct, -50, 50)"
+                  (input)="onSocialRiskSlider(risk, $event)"
+                  [attr.aria-label]="'Curseur en pourcentage pour ' + risk.label" class="w-32 accent-teal-700" />
+                } @else {
+                <span class="w-32" aria-hidden="true"></span>
+                }
+                <div class="relative flex items-center">
+                  <input type="text" inputmode="decimal"
+                    [value]="getPctDisplayValue('sp-pct:' + risk.code, risk.deltaPct)"
+                    (focus)="startEdit('sp-pct:' + risk.code, formatEditablePct(risk.deltaPct))"
+                    (input)="onSocialRiskPctInput(risk, $event)" (blur)="endEdit('sp-pct:' + risk.code)"
+                    [attr.aria-label]="'Pourcentage pour ' + risk.label" [class.h-8]="risk.depth === 0"
+                    [class.h-7]="risk.depth > 0"
+                    class="w-16 rounded-md bg-white pr-5 pl-1.5 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:border-teal-600 focus:outline-none" />
+                  <span class="pointer-events-none absolute right-1.5   text-xs text-slate-400">%</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <input type="text" inputmode="decimal"
+                  [value]="getAmountDisplayValue('sp-amt:' + risk.code, risk.simAmount)"
+                  (focus)="startEdit('sp-amt:' + risk.code, formatEditableAmount(risk.simAmount))"
+                  (input)="onSocialRiskAmountInput(risk, $event)" (blur)="endEdit('sp-amt:' + risk.code)"
+                  [attr.aria-label]="'Montant simulé pour ' + risk.label" [class.h-8]="risk.depth === 0"
+                  [class.h-7]="risk.depth > 0"
+                  class="w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:border-teal-600 focus:outline-none" />
+                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 text-right   font-semibold tabular-nums whitespace-nowrap">
+              @if (hasSignificantDelta(risk.deltaEur)) {
+              <span [class.text-slate-800]="risk.deltaEur < 0" [class.text-red-600]="risk.deltaEur > 0">
+                {{ fmtSigned(risk.deltaEur) }}
+              </span>
+              } @else {
+              <span class="text-slate-400">—</span>
+              }
+            </td>
+
+            <td class="py-3.5 pl-2 pr-5 text-right">
+              <button type="button" [disabled]="!risk.isModified" (click)="resetSocialRisk(risk)"
+                title="Rétablir au niveau constaté"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
+                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+              </button>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="py-12 text-center text-sm text-slate-500">
+              Aucun risque social ne correspond à votre filtre.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+
+    <!-- TAB 4: SYNTHÈSE DES LEVIERS MODIFIÉS -->
+    @else {
+    @if (totalModifiedCount() === 0) {
+    <div class="p-12 text-center">
+      <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+        <mat-icon class="text-[24px]! leading-none!">tune</mat-icon>
+      </span>
+      <h3 class="mt-3 text-base font-semibold tracking-tight text-slate-900">
+        Aucun levier modifié pour l’instant
+      </h3>
+      <p class="mx-auto mt-1 max-w-md text-xs text-slate-500">
+        Parcourez les onglets Dépenses PLF, Recettes PLF et Protection sociale pour ajuster des missions, des impôts ou
+        des prestations sociales. Tous vos arbitrages apparaîtront ici.
+      </p>
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
+        <button type="button" (click)="activeWorkbenchTab.set('depenses')"
+          class="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+          Dépenses PLF
+        </button>
+        <button type="button" (click)="activeWorkbenchTab.set('recettes')"
+          class="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Recettes PLF
+        </button>
+        @if (simSummary().hasSocialData) {
+        <button type="button" (click)="activeWorkbenchTab.set('protection_sociale')"
+          class="rounded-lg bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100">
+          Protection sociale
+        </button>
+        }
+      </div>
+    </div>
+    } @else {
+    <div class="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+      <!-- Modified Receipts Summary -->
+      <div class="p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">
+            Recettes PLF modifiées ({{ modifiedReceiptLines().length }})
+          </h3>
+          <span class=" text-xs font-semibold text-blue-400 tabular-nums">
+            {{ fmtSigned(simSummary().receiptsDelta) }}
+          </span>
+        </div>
+
+        <div class="mt-3 divide-y divide-slate-100">
+          @for (item of modifiedReceiptLines(); track item.key) {
+          @let soldeImpact = item.isDeduction ? -item.deltaEur : item.deltaEur;
+          <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold text-blue-400 truncate">{{ item.row.label }}</div>
+              <div class=" text-xs text-slate-500 tabular-nums">
+                {{ fmtCompact(item.baseAmount) }} → {{ fmtCompact(item.simAmount) }} ({{ fmtSignedPct(item.deltaPct) }})
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <span class=" font-bold tabular-nums" [class.text-slate-800]="soldeImpact > 0"
+                [class.text-red-600]="soldeImpact < 0">
+                {{ fmtSigned(soldeImpact) }}
+              </span>
+              <button type="button" (click)="resetReceiptLine(item)" title="Rétablir"
+                class="text-slate-400 hover:text-blue-400">
+                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+              </button>
+            </div>
+          </div>
+          } @empty {
+          <p class="py-6 text-xs text-slate-500">Aucune ligne de recette modifiée.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Modified Expenses Summary -->
+      <div class="p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">
+            Missions PLF modifiées ({{ modifiedMissionsList().length }})
+          </h3>
+          <span class=" text-xs font-semibold text-blue-400 tabular-nums">
+            {{ fmtSigned(simSummary().expensesDelta) }}
+          </span>
+        </div>
+
+        <div class="mt-3 divide-y divide-slate-100">
+          @for (m of modifiedMissionsList(); track m.code) {
+          <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold text-blue-400 truncate">
+                <span class=" text-blue-400 mr-1">{{ m.code }}</span>
+                {{ m.label }}
+              </div>
+              <div class=" text-xs text-slate-500 tabular-nums">
+                {{ fmtCompact(m.baseCp) }} → {{ fmtCompact(m.simCp) }} ({{ fmtSignedPct(m.deltaPct) }})
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <span class=" font-bold tabular-nums" [class.text-slate-800]="m.deltaEur < 0"
+                [class.text-red-600]="m.deltaEur > 0">
+                {{ fmtSigned(m.deltaEur) }}
+              </span>
+              <button type="button" (click)="resetMission(m)" title="Rétablir"
+                class="text-slate-400 hover:text-blue-400">
+                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+              </button>
+            </div>
+          </div>
+          } @empty {
+          <p class="py-6 text-xs text-slate-500">Aucune mission PLF modifiée.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Modified Social Protection Risks Summary -->
+      <div class="p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">
+            Protection sociale modifiée ({{ modifiedSocialRisksList().length }})
+          </h3>
+          <span class=" text-xs font-semibold text-teal-800 tabular-nums">
+            {{ fmtSigned(simSummary().socialDelta) }}
+          </span>
+        </div>
+
+        <div class="mt-3 divide-y divide-slate-100">
+          @for (r of modifiedSocialRisksList(); track r.code) {
+          <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold text-blue-400 truncate">{{ r.label }}</div>
+              <div class=" text-xs text-slate-500 tabular-nums">
+                {{ fmtCompact(r.baseAmount) }} → {{ fmtCompact(r.simAmount) }} ({{ fmtSignedPct(r.deltaPct) }})
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <span class=" font-bold tabular-nums" [class.text-slate-800]="r.deltaEur < 0"
+                [class.text-red-600]="r.deltaEur > 0">
+                {{ fmtSigned(r.deltaEur) }}
+              </span>
+              <button type="button" (click)="resetSocialRisk(r)" title="Rétablir"
+                class="text-slate-400 hover:text-blue-400">
+                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+              </button>
+            </div>
+          </div>
+          } @empty {
+          <p class="py-6 text-xs text-slate-500">Aucun risque social modifié.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Modified Social Financing Lines -->
+      <div class="border-t  p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">
+            Financement protection sociale modifié ({{ modifiedFinancingLines().length }})
+          </h3>
+          <span class=" text-xs font-semibold text-teal-800 tabular-nums">
+            {{ fmtSigned(simSummary().financingDelta) }}
+          </span>
+        </div>
+        <div class="mt-3 divide-y divide-slate-100">
+          @for (l of modifiedFinancingLines(); track l.key) {
+          <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+            <div class="min-w-0">
+              <div class="truncate font-semibold text-blue-400">{{ l.label }}</div>
+              <div class=" text-xs text-slate-500 tabular-nums">
+                {{ fmtCompact(l.baseAmount) }} → {{ fmtCompact(l.simAmount) }} ({{ fmtSignedPct(l.deltaPct) }})
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <span class=" font-bold tabular-nums" [class.text-slate-800]="l.deltaEur > 0"
+                [class.text-red-600]="l.deltaEur < 0">{{ fmtSigned(l.deltaEur) }}</span>
+              <button type="button" (click)="resetFinancingLine(l)" title="Rétablir"
+                class="text-slate-400 hover:text-blue-400">
+                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+              </button>
+            </div>
+          </div>
+          } @empty {
+          <p class="py-6 text-xs text-slate-500">Aucune source de financement modifiée.</p>
+          }
+        </div>
+      </div>
+    </div>
+    }
+    }
+  </section>
+</div>

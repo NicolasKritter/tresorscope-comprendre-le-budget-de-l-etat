@@ -1,0 +1,6 @@
+{
+  "name": "TrésorScope — Cockpit du Budget de l'État",
+  "description": "Cockpit interactif et gamifié pour explorer, visualiser et comparer les recettes et dépenses du Budget de l'État français à partir des fichiers CSV officiels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

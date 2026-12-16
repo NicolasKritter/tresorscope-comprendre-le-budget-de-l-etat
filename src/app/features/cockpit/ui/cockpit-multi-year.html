@@ -1,0 +1,166 @@
+<!-- Multi-Year Evolution Chart -->
+<div class="rounded-xl bg-white shadow-lg p-5 lg:col-span-7">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-semibold tracking-tight text-slate-900">
+        Comparateur pluriannuel des exercices CSV
+      </h2>
+      <p class="text-xs text-slate-500">
+        @if (budget.yearComparisons().length > 1) {
+        Évolution des recettes nettes, des dépenses du Budget Général et du solde entre exercices.
+        } @else {
+        Un seul exercice chargé (2025). Importez un CSV d’une autre année pour activer les écarts annuels.
+        }
+      </p>
+    </div>
+    <button type="button" (click)="importModal.open()"
+      class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100">
+      <mat-icon class="text-[16px]! leading-none!">add_circle_outline</mat-icon>
+      <span>Ajouter une année</span>
+    </button>
+  </div>
+
+  <!-- Mini Visual Comparison Bars per Year -->
+  <div class="mt-4 space-y-2.5">
+    @for (row of budget.yearComparisons(); track row.year) {
+    <div class="rounded-lg bg-slate-50/60 p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class=" font-bold text-slate-900">{{ row.year }}</span>
+          <span class=" text-xs text-slate-500 tabular-nums">
+            {{ row.pibEur ? 'PIB ' + fmtCompact(row.pibEur) : 'PIB non renseigné' }}
+          </span>
+        </div>
+        <span class=" font-bold tabular-nums" [class.text-red-600]="row.deficit < 0"
+          [class.text-slate-800]="row.deficit >= 0">
+          @if (row.hasRecettes && row.hasDepenses) {
+          Solde {{ fmtSigned(row.deficit) }}
+          @if (row.deficitPctPib !== null) {
+          <span> ({{ fmtSignedPct(row.deficitPctPib) }} PIB)</span>
+          }
+          } @else {
+          Exercice partiel
+          }
+        </span>
+      </div>
+      <div class="mt-2 space-y-1.5">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-16 shrink-0 text-slate-500">Recettes</span>
+          <div class="h-2 flex-1 overflow-hidden rounded-xs bg-slate-200">
+            <div class="h-full rounded-xs bg-teal-600 transition-all duration-300"
+              [style.width.%]="multiYearBarPct(row.netReceipts)"></div>
+          </div>
+          <span class="w-28 shrink-0 text-right   font-semibold text-slate-800 tabular-nums">
+            {{ row.hasRecettes ? fmtCompact(row.netReceipts) : '—' }}
+            @if (row.netReceiptsPctPib !== null) {
+            <span class="text-xs font-normal text-slate-600"> ({{ fmtPct(row.netReceiptsPctPib, 1) }})</span>
+            }
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-16 shrink-0 text-slate-500">Dép. BG</span>
+          <div class="h-2 flex-1 overflow-hidden rounded-xs bg-slate-200">
+            <div class="h-full rounded-xs bg-blue-400 transition-all duration-300"
+              [style.width.%]="multiYearBarPct(row.bgCpGross)"></div>
+          </div>
+          <span class="w-28 shrink-0 text-right   font-semibold text-slate-800 tabular-nums">
+            {{ row.hasDepenses ? fmtCompact(row.bgCpGross) : '—' }}
+            @if (row.bgCpGrossPctPib !== null) {
+            <span class="text-xs font-normal text-slate-600"> ({{ fmtPct(row.bgCpGrossPctPib, 1) }})</span>
+            }
+          </span>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div class="mt-4 overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead>
+        <tr class="border-b  text-xs text-slate-500">
+          <th class="py-2 pr-3 font-semibold">Année</th>
+          <th class="py-2 px-3 text-right font-semibold">PIB</th>
+          <th class="py-2 px-3 text-right font-semibold">Recettes Nettes</th>
+          <th class="py-2 px-3 text-right font-semibold">Dép. BG (hors RD)</th>
+          <th class="py-2 px-3 text-right font-semibold">Solde BG</th>
+          <th class="py-2 pl-3 text-right font-semibold">Solde / PIB</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100   tabular-nums">
+        @for (row of budget.yearComparisons(); track row.year) {
+        <tr class="cursor-pointer transition-colors hover:bg-slate-50"
+          [class.bg-blue-50/50]="budget.selectedYear() === row.year" (click)="budget.setYear(row.year)">
+          <td class="py-2.5 pr-3 font-bold text-slate-900">
+            {{ row.year }}
+            <span class="ml-1.5 text-xs font-normal text-slate-500">
+              {{ row.sourceType === 'bundled' ? 'Officiel' : 'Importé' }}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-right text-slate-700">
+            {{ row.pibEur ? fmtCompact(row.pibEur) : '—' }}
+          </td>
+          <td class="py-2.5 px-3 text-right text-slate-900 font-semibold">
+            {{ row.hasRecettes ? fmtCompact(row.netReceipts) : '—' }}
+          </td>
+          <td class="py-2.5 px-3 text-right text-slate-800">
+            {{ row.hasDepenses ? fmtCompact(row.bgCpExclRd) : '—' }}
+          </td>
+          <td class="py-2.5 px-3 text-right font-bold" [class.text-red-600]="row.deficit < 0"
+            [class.text-slate-800]="row.deficit >= 0">
+            {{ row.hasRecettes && row.hasDepenses ? fmtSigned(row.deficit) : 'Incomplet' }}
+          </td>
+          <td class="py-2.5 pl-3 text-right font-bold"
+            [class.text-red-600]="row.deficitPctPib !== null && row.deficit < 0"
+            [class.text-slate-800]="row.deficitPctPib !== null && row.deficit >= 0"
+            [class.text-amber-700]="row.deficitPctPib === null">
+            {{ row.deficitPctPib !== null ? fmtSignedPct(row.deficitPctPib) : 'À saisir' }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 4 Budget Perimeters Card -->
+<div class="rounded-xl bg-white shadow-lg p-5 lg:col-span-5">
+  <h2 class="text-lg font-semibold tracking-tight text-slate-900">
+    Les 4 périmètres du fichier Dépenses
+  </h2>
+  <p class="mt-0.5 text-xs text-slate-500">
+    Pourquoi distinguer BG, CAS, BA et CCF ? Cliquez pour basculer le cockpit.
+  </p>
+
+  <div class="mt-4 space-y-2.5">
+    @for (tb of perimeterList; track tb) {
+    <button type="button" (click)="budget.setBudgetType(tb)"
+      class="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left transition-colors"
+      [class.bg-slate-50]="budget.selectedBudgetType() === tb"
+      [class.hover:bg-slate-50]="budget.selectedBudgetType() !== tb">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class=" text-xs font-bold text-slate-900">{{ tb }}</span>
+          <span class="truncate text-xs font-semibold text-slate-800">
+            {{ budgetTypeInfo[tb].shortLabel }}
+          </span>
+        </div>
+        <p class="mt-0.5 line-clamp-1 text-xs text-slate-500">
+          {{ budgetTypeInfo[tb].description }}
+        </p>
+      </div>
+      <div class="shrink-0 text-right   tabular-nums">
+        <div class="text-xs font-bold text-slate-900">
+          {{ fmtCompact(budget.budgetTypeTotals()[tb].cp) }}
+        </div>
+        <div class="text-xs text-slate-500">
+          {{ budget.budgetTypeTotals()[tb].count }} lignes
+          @if (budget.pctOfPib(budget.budgetTypeTotals()[tb].cp); as tbPib) {
+          <span> · {{ fmtPct(tbPib, 1) }} PIB</span>
+          }
+        </div>
+      </div>
+    </button>
+    }
+  </div>
+</div>

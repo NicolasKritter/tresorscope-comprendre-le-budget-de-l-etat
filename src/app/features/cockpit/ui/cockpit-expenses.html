@@ -1,0 +1,348 @@
+<!-- Dynamic Horizontal Bar / Doughnut Chart -->
+<div class="rounded-xl bg-white shadow-lg p-5 lg:col-span-7">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-semibold tracking-tight text-slate-900">
+        Où va l’argent ? Répartition des dépenses
+      </h2>
+      <p class="text-xs text-slate-500">
+        Cliquez sur un poste pour filtrer les Titres comptables et explorer ses programmes.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Chart Type Toggle (Barres / Anneau) -->
+      <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group" aria-label="Mode d'affichage des dépenses">
+        <button type="button" (click)="expenseChartMode.set('bars')"
+          class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors"
+          [class.bg-white]="expenseChartMode() === 'bars'" [class.text-slate-900]="expenseChartMode() === 'bars'"
+          [class.text-slate-600]="expenseChartMode() !== 'bars'" title="Afficher en barres horizontales">
+          <mat-icon class="text-[15px]! leading-none!">bar_chart</mat-icon>
+          <span>Barres</span>
+        </button>
+        <button type="button" (click)="expenseChartMode.set('donut')"
+          class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors"
+          [class.bg-white]="expenseChartMode() === 'donut'" [class.text-slate-900]="expenseChartMode() === 'donut'"
+          [class.text-slate-600]="expenseChartMode() !== 'donut'" title="Afficher en anneau (doughnut)">
+          <mat-icon class="text-[15px]! leading-none!">donut_large</mat-icon>
+          <span>Anneau</span>
+        </button>
+      </div>
+
+      <!-- Dimension switcher -->
+      <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+        <button type="button" (click)="selectDimension('mission')"
+          class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors"
+          [class.bg-blue-700]="budget.groupByDimension() === 'mission'"
+          [class.text-white]="budget.groupByDimension() === 'mission'"
+          [class.text-slate-600]="budget.groupByDimension() !== 'mission'">
+          Par Mission
+        </button>
+        <button type="button" (click)="selectDimension('ministere')"
+          class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors"
+          [class.bg-blue-700]="budget.groupByDimension() === 'ministere'"
+          [class.text-white]="budget.groupByDimension() === 'ministere'"
+          [class.text-slate-600]="budget.groupByDimension() !== 'ministere'">
+          Par Ministère
+        </button>
+        <button type="button" (click)="selectDimension('titre')"
+          class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors"
+          [class.bg-blue-700]="budget.groupByDimension() === 'titre'"
+          [class.text-white]="budget.groupByDimension() === 'titre'"
+          [class.text-slate-600]="budget.groupByDimension() !== 'titre'">
+          Par Titre (1–7)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (expenseChartMode() === 'bars') {
+  <!-- Top N Interactive Bars -->
+  <div class="mt-5 space-y-2.5">
+    @for (item of visibleGroupedItems(); track item.code) {
+    <button type="button" (click)="onBarClick(item)"
+      class="group block w-full rounded-lg p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-blue-600"
+      [class.bg-blue-50/40]="budget.selectedFilterCode() === item.code"
+      [class.hover:bg-slate-50]="budget.selectedFilterCode() !== item.code">
+      <div class="flex items-baseline justify-between gap-3">
+        <div class="min-w-0 flex items-baseline gap-2">
+          <span class=" text-xs font-semibold text-slate-500 shrink-0">
+            {{ item.code }}
+          </span>
+          <span class="truncate text-sm font-semibold text-slate-900">
+            {{ item.label }}
+          </span>
+        </div>
+        <div class="flex shrink-0 items-baseline gap-2   tabular-nums">
+          <span class="text-sm font-bold text-slate-900">
+            {{ fmtCompact(metricVal(item)) }}
+          </span>
+          <span class="w-12 text-right text-xs text-slate-500">
+            {{ fmtPct(item.sharePct) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="mt-2 h-2 w-full overflow-hidden rounded-xs bg-slate-100">
+        <div class="h-full rounded-xs transition-[width] duration-300" [style.width.%]="barRelativeWidth(item)"
+          [class.bg-blue-700]="budget.selectedFilterCode() === item.code"
+          [class.bg-blue-400]="budget.selectedFilterCode() !== item.code"></div>
+      </div>
+    </button>
+    } @empty {
+    <div class="rounded-lg  p-8 text-center text-sm text-slate-500">
+      Aucune dépense trouvée pour le périmètre sélectionné.
+    </div>
+    }
+  </div>
+
+  @if (budget.groupedExpenses().length > 10) {
+  <div class="mt-4 flex items-center justify-between border-t  pt-3">
+    <span class="text-xs text-slate-500 tabular-nums">
+      Affichage de {{ visibleGroupedItems().length }} sur {{ budget.groupedExpenses().length }} groupes
+    </span>
+    <button type="button" (click)="showAllBars.set(!showAllBars())"
+      class="text-xs font-semibold text-blue-700 hover:underline">
+      {{ showAllBars() ? 'Réduire au Top 10' : 'Afficher les ' + budget.groupedExpenses().length + ' groupes' }}
+    </button>
+  </div>
+  }
+  } @else {
+  <!-- Doughnut Representation of Expenses -->
+  @if (expenseDonutArcs().length > 0) {
+  <div class="mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+    <div class="flex flex-col items-center justify-center md:col-span-5">
+      <svg viewBox="0 0 210 210" class="h-56 w-56" role="img"
+        aria-label="Graphique en anneau de la répartition des dépenses">
+        <circle cx="105" cy="105" r="74" fill="none" stroke="#F1F5F9" stroke-width="28" />
+        @for (arc of expenseDonutArcs(); track arc.code) {
+        <circle cx="105" cy="105" r="74" fill="none" [attr.stroke]="arc.color"
+          [attr.stroke-width]="budget.selectedFilterCode() === arc.code || hoveredExpenseArcCode() === arc.code ? 33 : 28"
+          [attr.stroke-dasharray]="arc.dashArray" [attr.stroke-dashoffset]="arc.dashOffset"
+          transform="rotate(-90 105 105)" class="transition-all duration-200" [class.cursor-pointer]="arc.isClickable"
+          [class.opacity-35]="(budget.selectedFilterCode() !== null && budget.selectedFilterCode() !== arc.code) || (hoveredExpenseArcCode() !== null && hoveredExpenseArcCode() !== arc.code)"
+          (mouseenter)="hoveredExpenseArcCode.set(arc.code)" (mouseleave)="hoveredExpenseArcCode.set(null)"
+          (click)="onExpenseArcClick(arc)" />
+        }
+        <text x="105" y="96" text-anchor="middle" class="fill-slate-500  text-xs font-medium">
+          {{ hoveredExpenseArc()?.code && hoveredExpenseArc()?.code !== 'OTHER' ? hoveredExpenseArc()?.code : 'Total ' +
+          budget.activeMetric().toUpperCase() }}
+        </text>
+        <text x="105" y="114" text-anchor="middle" class="fill-blue-700   text-[14px] font-bold">
+          {{ hoveredExpenseArc() ? fmtCompact(hoveredExpenseArc()!.amount) : fmtCompact(activeTotalExpense()) }}
+        </text>
+        <text x="105" y="130" text-anchor="middle" class="fill-slate-500  text-xs">
+          {{ hoveredExpenseArc() ? fmtPct(hoveredExpenseArc()!.pct) : budget.selectedBudgetType() }}
+        </text>
+      </svg>
+    </div>
+
+    <div class="space-y-1.5 md:col-span-7">
+      @for (arc of expenseDonutArcs(); track arc.code) {
+      <button type="button" [disabled]="!arc.isClickable" (mouseenter)="hoveredExpenseArcCode.set(arc.code)"
+        (mouseleave)="hoveredExpenseArcCode.set(null)" (click)="onExpenseArcClick(arc)"
+        class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors disabled:cursor-default"
+        [class.bg-blue-50/40]="budget.selectedFilterCode() === arc.code"
+        [class.hover:bg-slate-50]="arc.isClickable && budget.selectedFilterCode() !== arc.code">
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="h-2.5 w-2.5 shrink-0 rounded-xs" [style.background-color]="arc.color"></span>
+          <span class="truncate font-medium text-slate-800">{{ arc.label }}</span>
+        </span>
+        <span class="shrink-0   font-semibold text-slate-900 tabular-nums">
+          {{ fmtCompact(arc.amount) }} · {{ fmtPct(arc.pct) }}
+        </span>
+      </button>
+      }
+    </div>
+  </div>
+  } @else {
+  <div class="mt-5 rounded-lg  p-8 text-center text-sm text-slate-500">
+    Aucune dépense trouvée pour le périmètre sélectionné.
+  </div>
+  }
+  }
+</div>
+
+<!-- Right Column: Titres 1-7 Cross-Filtered + Drill-down Programmes -->
+<div class="space-y-6 lg:col-span-5">
+  <!-- Titre 1-7 Nature Breakdown (Sorted by proportion + Barres/Anneau) -->
+  <div class="rounded-xl bg-white shadow-lg p-5">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 class="text-lg font-semibold tracking-tight text-slate-900">
+          Nature des dépenses (Titres 1 à 7)
+        </h2>
+        <p class="text-xs text-slate-500">
+          @if (selectedFilterLabel(); as lbl) {
+          Filtre actif : <strong class="text-slate-900">{{ lbl }}</strong>
+          } @else {
+          Trié par proportion décroissante ({{ budget.activeMetric().toUpperCase() }}).
+          }
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        @if (budget.selectedFilterCode()) {
+        <button type="button" (click)="budget.toggleFilterCode(null)"
+          class="shrink-0 text-xs font-semibold text-blue-700 hover:underline">
+          Réinitialiser
+        </button>
+        }
+        <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group" aria-label="Mode d'affichage des titres">
+          <button type="button" (click)="titreChartMode.set('bars')"
+            class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
+            [class.bg-white]="titreChartMode() === 'bars'" [class.text-slate-900]="titreChartMode() === 'bars'"
+            [class.text-slate-600]="titreChartMode() !== 'bars'" title="Barres proportionnelles">
+            <mat-icon class="text-[14px]! leading-none!">bar_chart</mat-icon>
+            <span>Barres</span>
+          </button>
+          <button type="button" (click)="titreChartMode.set('donut')"
+            class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
+            [class.bg-white]="titreChartMode() === 'donut'" [class.text-slate-900]="titreChartMode() === 'donut'"
+            [class.text-slate-600]="titreChartMode() !== 'donut'" title="Graphique en anneau (doughnut)">
+            <mat-icon class="text-[14px]! leading-none!">donut_large</mat-icon>
+            <span>Anneau</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (titreChartMode() === 'bars') {
+    <div class="mt-4 space-y-2.5">
+      @for (t of budget.titreBreakdown(); track t.code) {
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="truncate font-medium text-slate-700" [title]="t.subtitle ?? t.label">
+            {{ t.label }}
+          </span>
+          <span class="ml-2 shrink-0   font-semibold text-slate-900 tabular-nums">
+            {{ fmtCompact(metricVal(t)) }} · {{ fmtPct(t.sharePct) }}
+          </span>
+        </div>
+        <div class="mt-1 h-2 w-full overflow-hidden rounded-xs bg-slate-100">
+          <div class="h-full rounded-xs bg-blue-400 transition-[width] duration-300" [style.width.%]="t.sharePct"></div>
+        </div>
+      </div>
+      }
+    </div>
+    } @else {
+    <div class="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
+      <div class="flex items-center justify-center sm:col-span-5">
+        <svg viewBox="0 0 180 180" class="h-44 w-44" role="img"
+          aria-label="Graphique en anneau de la nature des dépenses">
+          <circle cx="90" cy="90" r="64" fill="none" stroke="#F1F5F9" stroke-width="24" />
+          @for (arc of titreDonutArcs(); track arc.code) {
+          <circle cx="90" cy="90" r="64" fill="none" [attr.stroke]="arc.color"
+            [attr.stroke-width]="hoveredTitreArcCode() === arc.code ? 28 : 24" [attr.stroke-dasharray]="arc.dashArray"
+            [attr.stroke-dashoffset]="arc.dashOffset" transform="rotate(-90 90 90)"
+            class="cursor-pointer transition-all duration-200"
+            [class.opacity-35]="hoveredTitreArcCode() !== null && hoveredTitreArcCode() !== arc.code"
+            (mouseenter)="hoveredTitreArcCode.set(arc.code)" (mouseleave)="hoveredTitreArcCode.set(null)" />
+          }
+          <text x="90" y="82" text-anchor="middle" class="fill-slate-500  text-xs font-medium">
+            {{ hoveredTitreArc() ? titreCenterLabel(hoveredTitreArc()!.code) : 'Total filtré' }}
+          </text>
+          <text x="90" y="99" text-anchor="middle" class="fill-blue-700   text-[13px] font-bold">
+            {{ hoveredTitreArc() ? fmtCompact(hoveredTitreArc()!.amount) : fmtCompact(titreFilteredTotal()) }}
+          </text>
+          <text x="90" y="114" text-anchor="middle" class="fill-slate-500  text-xs">
+            {{ hoveredTitreArc() ? fmtPct(hoveredTitreArc()!.pct) : '100 %' }}
+          </text>
+        </svg>
+      </div>
+
+      <div class="space-y-1.5 sm:col-span-7">
+        @for (arc of titreDonutArcs(); track arc.code) {
+        <div
+          class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors hover:bg-slate-50"
+          (mouseenter)="hoveredTitreArcCode.set(arc.code)" (mouseleave)="hoveredTitreArcCode.set(null)">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-xs" [style.background-color]="arc.color"></span>
+            <span class="truncate font-medium text-slate-700" [title]="arc.label">{{ arc.label }}</span>
+          </span>
+          <span class="shrink-0   font-semibold text-slate-900 tabular-nums">
+            {{ fmtPct(arc.pct) }}
+          </span>
+        </div>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- Dedicated Breakdown: Retraites des fonctionnaires incluses dans le PLF -->
+    <div class="mt-4 rounded-xl bg-slate-50 p-3.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 font-bold text-slate-900">
+          <mat-icon class="text-[16px]! leading-none!">elderly</mat-icon>
+          <span>Retraites des fonctionnaires incluses au budget PLF</span>
+        </div>
+        <button type="button" (click)="budget.setBudgetType('CAS')" class="font-semibold text-blue-700 hover:underline">
+          Inspecter le CAS Pensions →
+        </button>
+      </div>
+      <p class="mt-1 text-xs leading-relaxed text-slate-600">
+        Contrairement aux retraites du secteur privé (PLFSS), les retraites des fonctionnaires de l’État sont bien
+        financées dans le PLF : le Budget Général verse des cotisations (cat. 22) au Compte d’Affectation Spéciale (CAS)
+        « Pensions » qui paie les pensions.
+      </p>
+      <div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3   tabular-nums">
+        <div class="rounded-lg bg-white px-2.5 py-2">
+          <div class="text-xs font-semibold text-slate-500">Cotisations (BG cat. 22)</div>
+          <div class="mt-0.5 text-xs font-bold text-slate-900">
+            {{ fmtCompact(budget.activeMetric() === 'cp' ? budget.pensionSummary().bgCat22Cp :
+            budget.pensionSummary().bgCat22Ae) }}
+          </div>
+        </div>
+        <div class="rounded-lg bg-white px-2.5 py-2">
+          <div class="text-xs font-semibold text-slate-500">Pensions versées (CAS YD)</div>
+          <div class="mt-0.5 text-xs font-bold text-slate-900">
+            {{ fmtCompact(budget.activeMetric() === 'cp' ? budget.pensionSummary().casPensionsCp :
+            budget.pensionSummary().casPensionsAe) }}
+          </div>
+        </div>
+        <div class="rounded-lg bg-white px-2.5 py-2">
+          <div class="text-xs font-semibold text-slate-500">Régimes spéciaux (BG RB)</div>
+          <div class="mt-0.5 text-xs font-bold text-slate-900">
+            {{ fmtCompact(budget.activeMetric() === 'cp' ? budget.pensionSummary().bgRegimesCp :
+            budget.pensionSummary().bgRegimesAe) }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drill-down Programmes Panel -->
+  <div class="rounded-xl bg-white shadow-lg p-5">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h3 class="text-base font-semibold tracking-tight text-slate-900">
+          {{ selectedFilterLabel() ? 'Programmes du groupe sélectionné' : 'Top Programmes du périmètre' }}
+        </h3>
+        <p class="text-xs text-slate-500">
+          Détail opérationnel des crédits ({{ budget.activeMetric().toUpperCase() }})
+        </p>
+      </div>
+      <a routerLink="/explorer"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+        <span>Explorateur</span>
+        <mat-icon class="text-[16px]! leading-none!">arrow_forward</mat-icon>
+      </a>
+    </div>
+
+    <div class="mt-3 divide-y divide-slate-100">
+      @for (prog of topProgrammes(); track prog.code) {
+      <div class="flex items-center justify-between gap-3 py-2 text-xs">
+        <div class="min-w-0">
+          <span class=" text-xs font-semibold text-slate-400 mr-1.5">
+            P{{ prog.code }}
+          </span>
+          <span class="font-medium text-slate-800">{{ prog.label }}</span>
+        </div>
+        <span class="shrink-0   font-semibold text-slate-900 tabular-nums">
+          {{ fmtCompact(metricVal(prog)) }}
+        </span>
+      </div>
+      }
+    </div>
+  </div>
+</div>

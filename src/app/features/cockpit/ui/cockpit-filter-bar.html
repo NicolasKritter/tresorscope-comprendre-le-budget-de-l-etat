@@ -1,0 +1,133 @@
+<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+  <!-- Left: Year + Budget Perimeter -->
+  <div class="flex flex-wrap items-center gap-4">
+    <!-- Year Selector -->
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-medium text-slate-600">
+        Exercice
+      </span>
+      <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+        @for (yr of budget.availableYears(); track yr) {
+        <button type="button" (click)="budget.setYear(yr)"
+          class="rounded-md px-3 py-1.5   text-xs font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-blue-700"
+          [class.bg-blue-700]="budget.selectedYear() === yr" [class.text-white]="budget.selectedYear() === yr"
+          [class.text-slate-600]="budget.selectedYear() !== yr"
+          [class.hover:bg-slate-100]="budget.selectedYear() !== yr">
+          {{ yr }}
+        </button>
+        }
+      </div>
+    </div>
+
+    <span class="hidden h-5 w-px bg-slate-200 sm:inline-block" aria-hidden="true"></span>
+
+    <!-- Type de Budget Selector -->
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-medium text-slate-600">
+        Périmètre
+      </span>
+      <div class="inline-flex flex-wrap rounded-lg bg-slate-50 p-0.5">
+        @for (tb of budgetTypes; track tb) {
+        <button type="button" (click)="budget.setBudgetType(tb)" [title]="budgetTypeInfo[tb].description"
+          class="rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-blue-700"
+          [class.bg-blue-700]="budget.selectedBudgetType() === tb"
+          [class.text-white]="budget.selectedBudgetType() === tb"
+          [class.text-slate-600]="budget.selectedBudgetType() !== tb"
+          [class.hover:bg-slate-100]="budget.selectedBudgetType() !== tb">
+          {{ tb === 'ALL' ? 'Tous' : tb }}
+        </button>
+        }
+      </div>
+      <span class="text-xs text-slate-600">
+        {{ budgetTypeInfo[budget.selectedBudgetType()].shortLabel }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Right: PIB Input + RD Toggle + AE/CP Switch -->
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs transition-colors"
+      title="PIB nominal utilisé pour comparer le déficit et les masses budgétaires au PIB">
+      <label for="cockpit-pib-input" class="font-semibold text-slate-600 whitespace-nowrap">
+        PIB {{ budget.selectedYear() }} :
+      </label>
+      <input id="cockpit-pib-input" type="text" inputmode="decimal" [value]="cockpitPibInputValue()"
+        (focus)="startEditCockpitPib()" (input)="onCockpitPibInput($event)" (blur)="commitCockpitPib()"
+        (keydown.enter)="commitCockpitPib()" placeholder="Entrer Md€"
+        class="h-6 w-20 rounded-md bg-white px-1.5 text-right   text-xs font-bold text-slate-900 tabular-nums lining-nums focus:outline-2 focus:outline-blue-600" />
+      <span class=" text-xs font-medium text-slate-500">Md€</span>
+    </div>
+
+    <button type="button" (click)="toggleRd()"
+      class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-blue-700"
+      [class.bg-blue-50]="budget.excludeRemboursements()" [class.text-blue-900]="budget.excludeRemboursements()"
+      [class.bg-white]="!budget.excludeRemboursements()" [class.text-slate-700]="!budget.excludeRemboursements()"
+      title="Les remboursements et dégrèvements d'impôts (mission RD) gonflent artificiellement les montants bruts. Les exclure révèle le budget réel des politiques publiques.">
+      <mat-icon class="text-[16px]! leading-none!">
+        {{ budget.excludeRemboursements() ? 'check_box' : 'check_box_outline_blank' }}
+      </mat-icon>
+      <span>Hors remboursements (RD · {{ fmtCompact(budget.rdTotals().cp) }})</span>
+    </button>
+
+    <div class="inline-flex rounded-lg bg-slate-50 p-0.5">
+      <button type="button" (click)="budget.activeMetric.set('cp')"
+        class="rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors"
+        [class.bg-blue-700]="budget.activeMetric() === 'cp'" [class.text-white]="budget.activeMetric() === 'cp'"
+        [class.text-slate-600]="budget.activeMetric() !== 'cp'"
+        [class.hover:bg-slate-100]="budget.activeMetric() !== 'cp'"
+        title="Crédits de paiement : argent effectivement décaissable sur l'année">
+        Crédits (CP)
+      </button>
+      <button type="button" (click)="budget.activeMetric.set('ae')"
+        class="rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors"
+        [class.bg-blue-700]="budget.activeMetric() === 'ae'" [class.text-white]="budget.activeMetric() === 'ae'"
+        [class.text-slate-600]="budget.activeMetric() !== 'ae'"
+        [class.hover:bg-slate-100]="budget.activeMetric() !== 'ae'"
+        title="Autorisations d'engagement : plafond maximal d'engagements pluriannuels signés cette année">
+        Engagements (AE)
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Methodology banner (progressive disclosure) -->
+<div class="mt-3 rounded-lg bg-slate-100 px-4 py-2.5 text-xs leading-relaxed text-slate-700">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+    <p class="flex items-center gap-2">
+      <mat-icon class="text-slate-600">info</mat-icon>
+      <span>
+        <strong class="font-semibold text-slate-900">Périmètres distingués :</strong>
+        PLF {{ budget.selectedYear() }} (État) et Protection sociale (DREES {{
+        budget.socialProtectionSummary().referenceYear }}) sont consolidés en neutralisant le doublon
+        <span class=" ">S13111</span>.
+      </span>
+    </p>
+    <button type="button" (click)="isMethodologyExpanded.set(!isMethodologyExpanded())"
+      [attr.aria-expanded]="isMethodologyExpanded()" aria-controls="cockpit-methodology"
+      class="shrink-0 font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-blue-700">
+      {{ isMethodologyExpanded() ? 'Masquer' : 'Comprendre le périmètre' }}
+    </button>
+  </div>
+  <div id="cockpit-methodology" class="grid transition-[grid-template-rows] duration-150 ease-out"
+    [class]="isMethodologyExpanded() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+    [attr.inert]="isMethodologyExpanded() ? null : ''">
+    <div class="overflow-hidden">
+      <div class="mt-2 flex flex-wrap items-start justify-between gap-2 border-t border-slate-200 pt-2">
+        <p class="max-w-4xl">
+          Le <strong class="font-semibold text-slate-800">PLF {{ budget.selectedYear() }}</strong> ne couvre que le
+          budget de l’État (hors Sécurité sociale). La
+          <strong class="font-semibold text-slate-900">Protection sociale (DREES {{
+            budget.socialProtectionSummary().referenceYear }})</strong> est intégrée ci-dessous dans le
+          <strong class="font-semibold text-slate-900">Budget Total Consolidé</strong> en neutralisant la part déjà
+          financée par l’État (<span class=" ">S13111</span>).
+        </p>
+        @if (budget.socialProtectionSummary().hasData) {
+        <a routerLink="/explorer" (click)="openSocialExplorer()"
+          class="shrink-0 font-semibold text-blue-700 hover:text-blue-800 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-blue-700">
+          Explorer la Protection sociale →
+        </a>
+        }
+      </div>
+    </div>
+  </div>
+</div>

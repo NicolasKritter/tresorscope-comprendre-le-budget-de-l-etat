@@ -1,0 +1,27 @@
+<div class="space-y-6">
+  <!-- Cockpit Filter Bar -->
+  <section app-cockpit-filter-bar aria-label="Filtres du cockpit budgétaire" class="block rounded-xl bg-white shadow-lg p-4">
+  </section>
+
+  <!-- KPI Metric Strip -->
+  <section app-cockpit-kpis aria-label="Indicateurs clés du budget"
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></section>
+
+  <!-- Budget Total Consolidé: PLF (État) + Protection Sociale (DREES) -->
+  @if (budget.socialProtectionSummary().hasData) {
+  <section app-cockpit-consolidated aria-label="Budget total consolidé et protection sociale"
+    class="block space-y-6 rounded-xl bg-white shadow-lg p-6">
+  </section>
+  }
+
+  <!-- Row 1 Charts: Balance Flow + Receipts Donut -->
+  <section app-cockpit-balance class="grid grid-cols-1 gap-6 lg:grid-cols-12"></section>
+
+  <!-- Row 2: Main Interactive Expense Ranking + Drill-down Panel -->
+  <section app-cockpit-expenses class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+  </section>
+
+  <!-- Row 3: Multi-Year Comparison & Budget Perimeters Breakdown -->
+  <section app-cockpit-multi-year class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+  </section>
+</div>

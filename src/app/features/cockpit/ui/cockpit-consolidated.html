@@ -1,0 +1,350 @@
+@let sp = budget.socialProtectionSummary();
+@let cons = budget.consolidatedBudgetSummary();
+<!-- Header -->
+<div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+  <div>
+    <h2 class="text-lg font-semibold tracking-tight text-slate-900">Du PLF au Budget Total Consolidé</h2>
+    <p class="mt-0.5 max-w-3xl text-xs leading-relaxed text-slate-600">
+      Articulation entre le <strong class="text-slate-900">PLF (périmètre {{ cons.plfScopeCode }})</strong> et les
+      <strong class="text-slate-900">Comptes de la protection sociale</strong>, après déduction de la part déjà
+      comptée dans le budget de l’État (<span class=" ">S13111</span>).
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 shrink-0">
+    @if (!cons.isSameYear) {
+    <span class="rounded-xs bg-slate-100 px-2 py-1   text-xs font-medium text-slate-700 tabular-nums lining-nums">PLF
+      {{ cons.plfYear }}</span>
+    <span class="rounded-xs bg-slate-100 px-2 py-1   text-xs font-medium text-slate-700 tabular-nums lining-nums">Réf.
+      DREES {{ cons.socialYear }}</span>
+    } @else {
+    <span
+      class="rounded-xs bg-slate-100 px-2 py-1   text-xs font-medium text-slate-700 tabular-nums lining-nums">Exercice
+      aligné {{ cons.plfYear }}</span>
+    }
+    <a routerLink="/explorer" (click)="openSocialExplorer()"
+      class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-blue-600">
+      Détail Protection sociale →
+    </a>
+  </div>
+</div>
+
+<!-- Expenditure equation: PLF + PS − S13111 = consolidated -->
+<div class="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1.15fr]">
+  <div class="rounded-xl bg-blue-50 p-4">
+    <div class="flex items-center justify-between gap-2 text-xs font-medium leading-relaxed text-slate-600">
+      <span>1. Budget PLF ({{ cons.plfScopeCode }} · État seul)</span>
+    </div>
+    <div class="mt-1.5   tabular-nums lining-nums">
+      <span class="text-xl font-bold text-slate-900">{{ fmtCompact(cons.plfExpenses) }}</span>
+    </div>
+    <p class="mt-1 text-xs leading-relaxed text-slate-600 tabular-nums lining-nums">
+      {{ fmtPct(cons.plfSharePct, 1) }} du total
+      @if (cons.plfPctPib; as plfPib) {
+      <span> · {{ fmtPct(plfPib, 1) }} PIB</span>
+      }
+    </p>
+  </div>
+
+  <span aria-hidden="true"
+    class="hidden h-7 w-7 items-center justify-center self-center rounded-full bg-slate-100 text-sm font-bold text-slate-700 lg:flex">+</span>
+
+  <div class="rounded-xl bg-blue-50 p-4">
+    <div class="flex items-center justify-between gap-2 text-xs font-medium leading-relaxed text-slate-600">
+      <span>2. Protection Sociale (tous régimes)</span>
+    </div>
+    <div class="mt-1.5   tabular-nums lining-nums">
+      <span class="text-xl font-bold text-slate-900">{{ fmtCompact(cons.socialTotal) }}</span>
+    </div>
+    <p class="mt-1 text-xs leading-relaxed text-slate-600 tabular-nums lining-nums">
+      @if (cons.socialTotalPctPib; as spPib) {
+      {{ fmtPct(spPib, 1) }} du PIB ·
+      }
+      Sécu &amp; public hors État {{ fmtCompact(sp.secuAndPublicExclEtatTotal) }} · Privé/asso {{
+      fmtCompact(sp.privateAndAssoTotal) }}
+    </p>
+  </div>
+
+  <span aria-hidden="true"
+    class="hidden h-7 w-7 items-center justify-center self-center rounded-full bg-slate-100 text-sm font-bold text-slate-700 lg:flex">−</span>
+
+  <div class="rounded-xl bg-slate-100 p-4">
+    <div class="flex items-center justify-between gap-2 text-xs font-medium leading-relaxed text-slate-600">
+      <span>3. Doublon État neutralisé (S13111)</span>
+    </div>
+    <div class="mt-1.5   tabular-nums lining-nums">
+      <span class="text-xl font-bold text-slate-900">−{{ fmtCompact(cons.etatOverlapS13111) }}</span>
+    </div>
+    <p class="mt-1 text-xs leading-relaxed text-slate-600 tabular-nums lining-nums">
+      {{ fmtPct(cons.etatOverlapSharePct, 1) }} du total · Pensions agents {{ fmtCompact(sp.etatPensionsAgents) }} ·
+      Aides État {{ fmtCompact(sp.etatInterventionSociale) }} · Cr. impôt {{ fmtCompact(sp.etatCreditsImpot) }}
+    </p>
+  </div>
+
+  <span aria-hidden="true"
+    class="hidden h-7 w-7 items-center justify-center self-center rounded-full bg-slate-100 text-sm font-bold text-slate-700 lg:flex">=</span>
+
+  <div class="rounded-xl bg-blue-700 p-5 text-white shadow-lg">
+    <div class="text-xs font-medium leading-relaxed text-slate-300">= Budget Total Consolidé</div>
+    <div class="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1   tabular-nums lining-nums">
+      <span class="text-2xl font-bold text-white">{{ fmtCompact(cons.consolidatedTotal) }}</span>
+      @if (cons.consolidatedPctPib; as totPib) {
+      <span class="rounded-xs bg-white/10 px-1.5 py-0.5 text-xs font-semibold text-white">
+        {{ fmtPct(totPib, 1) }} du PIB
+      </span>
+      }
+    </div>
+    <p class="mt-1.5 text-xs leading-relaxed text-slate-300 tabular-nums lining-nums">
+      {{ fmtFull(cons.consolidatedPerCapita) }}/hab. · Brut avant déduction {{ fmtCompact(cons.grossCombinedTotal) }}
+    </p>
+  </div>
+</div>
+
+@if (cons.hasFinancing) {
+<!-- Receipts & balance -->
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <div class="rounded-xl bg-teal-50 p-4">
+    <div class="text-xs font-medium leading-relaxed text-slate-600">Recettes consolidées</div>
+    <div class="mt-1.5   text-2xl font-bold text-slate-900 tabular-nums lining-nums">
+      {{ fmtCompact(cons.consolidatedReceipts) }}
+    </div>
+    <p class="mt-1.5 text-xs leading-relaxed text-slate-600 tabular-nums lining-nums">
+      Recettes nettes PLF {{ fmtCompact(cons.plfReceiptsNet) }} + Financement PS hors État
+      {{ fmtCompact(cons.financingNet) }}
+    </p>
+    <p class="text-xs leading-relaxed text-slate-600 tabular-nums lining-nums">
+      Transferts État neutralisés : −{{ fmtCompact(cons.financingEtatNeutralized) }}
+    </p>
+  </div>
+
+  <div class="rounded-xl p-4" [class]="cons.consolidatedBalance < 0
+      ? 'bg-red-50'
+      : 'bg-slate-50'">
+    <div class="text-xs font-medium leading-relaxed text-slate-600">Solde consolidé (recettes − dépenses)</div>
+    <div class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1   tabular-nums lining-nums">
+      <span class="text-2xl font-bold" [class.text-red-600]="cons.consolidatedBalance < 0"
+        [class.text-slate-900]="cons.consolidatedBalance >= 0">
+        {{ fmtSigned(cons.consolidatedBalance) }}
+      </span>
+      @if (cons.consolidatedBalancePctPib; as balPib) {
+      <span class="rounded-xs px-1.5 py-0.5 text-xs font-semibold" [class.bg-red-50]="cons.consolidatedBalance < 0"
+        [class.text-red-600]="cons.consolidatedBalance < 0" [class.bg-slate-100]="cons.consolidatedBalance >= 0"
+        [class.text-slate-700]="cons.consolidatedBalance >= 0">
+        {{ fmtPct(balPib, 1) }} du PIB
+      </span>
+      }
+    </div>
+    @if (cons.financingYear !== cons.plfYear) {
+    <p class="mt-1.5 text-xs leading-relaxed text-amber-700">Financement {{ cons.financingYear }} : comparaison
+      indicative</p>
+    }
+  </div>
+</div>
+}
+
+<!-- Stacked composition bar (3 non-overlapping blocks) -->
+<div>
+  <div class="flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed">
+    <span class="font-semibold text-slate-900">
+      Composition sans double compte du Budget Total Consolidé ({{ fmtCompact(cons.consolidatedTotal) }})
+    </span>
+    <span class=" text-slate-600 tabular-nums lining-nums">
+      PLF {{ fmtCompact(cons.plfExpenses) }} + Protection sociale hors État {{ fmtCompact(cons.socialNetExclEtat) }}
+    </span>
+  </div>
+
+  <div class="mt-3 flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100" role="img"
+    [attr.aria-label]="'Composition du budget consolidé en trois blocs'">
+    @for (seg of segments(); track seg.id) {
+    <div class="h-full transition-opacity duration-150" [class]="seg.barClass" [style.width.%]="seg.pct"
+      [class.opacity-40]="hoveredSegment() !== null && hoveredSegment() !== seg.id"
+      [title]="seg.label + ' : ' + fmtCompact(seg.amount)" (mouseenter)="hoveredSegment.set(seg.id)"
+      (mouseleave)="hoveredSegment.set(null)"></div>
+    }
+  </div>
+
+  <div class="grid grid-cols-1 gap-3 pt-3 sm:grid-cols-3">
+    @for (seg of segments(); track seg.id) {
+    <div class="flex items-start gap-2 rounded-lg p-2 text-xs leading-relaxed transition-colors"
+      [class.bg-slate-50]="hoveredSegment() === seg.id" (mouseenter)="hoveredSegment.set(seg.id)"
+      (mouseleave)="hoveredSegment.set(null)">
+      <span class="mt-1 h-3 w-3 shrink-0 rounded-sm" [class]="seg.barClass"></span>
+      <span class="min-w-0">
+        <span class="block font-semibold text-slate-900">{{ seg.label }}</span>
+        <span class=" text-slate-600 tabular-nums lining-nums">
+          {{ fmtCompact(seg.amount) }} · {{ fmtPct(seg.pct, 1) }}
+        </span>
+      </span>
+    </div>
+    }
+  </div>
+</div>
+
+<!-- Interactive Breakdown of Protection Sociale: 6 Risques vs 9 Secteurs Institutionnels -->
+<div class="border-t border-slate-200 pt-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h3 class="text-base font-semibold tracking-tight text-slate-900">
+        Ventilation de la Protection Sociale ({{ fmtCompact(sp.totalAllRegimes) }})
+      </h3>
+      <p class="text-xs text-slate-500">
+        @if (socialBreakdownDimension() === 'risk') {
+        Par grand risque couvert (retraites, santé, famille, emploi, pauvreté, logement) avec distinction de la part
+        État (<span class=" ">S13111</span>).
+        } @else {
+        Par secteur institutionnel payeur : Sécurité sociale, État, hôpitaux publics, collectivités, mutuelles,
+        associations et employeurs.
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Chart mode (Barres / Anneau) -->
+      <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group"
+        aria-label="Mode d'affichage de la protection sociale">
+        <button type="button" (click)="socialChartMode.set('bars')"
+          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          [class.bg-white]="socialChartMode() === 'bars'" [class.text-slate-900]="socialChartMode() === 'bars'"
+          [class.text-slate-600]="socialChartMode() !== 'bars'">
+          <mat-icon class="text-[14px]! leading-none!">bar_chart</mat-icon>
+          <span>Barres</span>
+        </button>
+        <button type="button" (click)="socialChartMode.set('donut')"
+          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          [class.bg-white]="socialChartMode() === 'donut'" [class.text-slate-900]="socialChartMode() === 'donut'"
+          [class.text-slate-600]="socialChartMode() !== 'donut'">
+          <mat-icon class="text-[14px]! leading-none!">donut_large</mat-icon>
+          <span>Anneau</span>
+        </button>
+      </div>
+
+      <!-- Dimension Switcher (Risques / Secteurs) -->
+      <div class="inline-flex rounded-lg bg-slate-50 p-0.5" role="group"
+        aria-label="Axe de ventilation de la protection sociale">
+        <button type="button" (click)="socialBreakdownDimension.set('risk')"
+          class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          [class.bg-blue-700]="socialBreakdownDimension() === 'risk'"
+          [class.text-white]="socialBreakdownDimension() === 'risk'"
+          [class.text-slate-600]="socialBreakdownDimension() !== 'risk'">
+          6 Risques
+        </button>
+        <button type="button" (click)="socialBreakdownDimension.set('sector')"
+          class="rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          [class.bg-blue-700]="socialBreakdownDimension() === 'sector'"
+          [class.text-white]="socialBreakdownDimension() === 'sector'"
+          [class.text-slate-600]="socialBreakdownDimension() !== 'sector'">
+          9 Secteurs &amp; Régimes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (socialChartMode() === 'bars') {
+  @if (socialBreakdownDimension() === 'risk') {
+  <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+    @for (risk of sp.risks; track risk.code) {
+    <div class="rounded-lg p-3">
+      <div class="flex items-baseline justify-between gap-2">
+        <div class="min-w-0 flex items-baseline gap-2">
+          <span class="truncate text-sm font-semibold text-slate-900">{{ risk.shortLabel }}</span>
+        </div>
+        <span class="shrink-0   text-sm font-bold text-slate-900 tabular-nums">
+          {{ fmtCompact(risk.amount) }}
+          <span class="ml-1 text-xs font-normal text-slate-500">· {{ fmtPct(risk.sharePct) }}</span>
+        </span>
+      </div>
+      <div class="mt-2 h-2 w-full overflow-hidden rounded-xs bg-slate-100">
+        <div class="h-full rounded-xs bg-blue-400 transition-[width] duration-300" [style.width.%]="risk.sharePct">
+        </div>
+      </div>
+      <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span class="truncate">{{ risk.description }}</span>
+        <span class="shrink-0   tabular-nums">
+          État : {{ fmtCompact(risk.etatAmount) }} · Hors État : {{ fmtCompact(risk.horsEtatAmount) }}
+        </span>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+    @for (sec of sp.sectors; track sec.code) {
+    <div class="rounded-lg p-3" [class.bg-blue-50/30]="sec.code === 'S13111'">
+      <div class="flex items-baseline justify-between gap-2">
+        <div class="min-w-0 flex items-center gap-1.5">
+          <span class="truncate text-xs font-bold text-slate-900" [title]="sec.label">
+            {{ sec.shortLabel }}
+          </span>
+        </div>
+        <span class="shrink-0   text-xs font-bold text-slate-900 tabular-nums">
+          {{ fmtCompact(sec.amount) }}
+        </span>
+      </div>
+      <div class="mt-2 h-1.5 w-full overflow-hidden rounded-xs bg-slate-100">
+        <div class="h-full rounded-xs transition-[width] duration-300" [style.width.%]="sec.sharePct"
+          [class.bg-blue-700]="sec.code === 'S13111'" [class.bg-blue-400]="sec.code !== 'S13111'"></div>
+      </div>
+      <div class="mt-1.5 flex items-center justify-between gap-2 text-xs text-slate-500">
+        <span class=" ">{{ sec.code }} · {{ fmtPct(sec.sharePct) }}</span>
+        <span>
+          {{
+          sec.sphere === 'etat'
+          ? 'Inclus au PLF'
+          : sec.sphere === 'secu_public'
+          ? 'Sécu & APU'
+          : 'Privé & associatif'
+          }}
+        </span>
+      </div>
+    </div>
+    }
+  </div>
+  }
+  } @else {
+  <!-- Donut Mode for Social Protection -->
+  <div class="mt-4 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+    <div class="flex flex-col items-center justify-center lg:col-span-4">
+      <svg viewBox="0 0 210 210" class="h-52 w-52" role="img"
+        aria-label="Répartition en anneau de la protection sociale">
+        <circle cx="105" cy="105" r="74" fill="none" stroke="#F1F5F9" stroke-width="28" />
+        @for (arc of socialDonutArcs(); track arc.code) {
+        <circle cx="105" cy="105" r="74" fill="none" [attr.stroke]="arc.color"
+          [attr.stroke-width]="hoveredSocialArcCode() === arc.code ? 33 : 28" [attr.stroke-dasharray]="arc.dashArray"
+          [attr.stroke-dashoffset]="arc.dashOffset" transform="rotate(-90 105 105)"
+          class="cursor-pointer transition-all duration-200"
+          [class.opacity-35]="hoveredSocialArcCode() !== null && hoveredSocialArcCode() !== arc.code"
+          (mouseenter)="hoveredSocialArcCode.set(arc.code)" (mouseleave)="hoveredSocialArcCode.set(null)" />
+        }
+        <text x="105" y="95" text-anchor="middle" class="fill-slate-500  text-xs font-medium">
+          {{ hoveredSocialArc() ? hoveredSocialArc()!.code : 'Protection sociale' }}
+        </text>
+        <text x="105" y="114" text-anchor="middle" class="fill-blue-700   text-[15px] font-bold">
+          {{ hoveredSocialArc() ? fmtCompact(hoveredSocialArc()!.amount) : fmtCompact(sp.totalAllRegimes) }}
+        </text>
+        <text x="105" y="130" text-anchor="middle" class="fill-slate-500   text-xs">
+          {{ hoveredSocialArc() ? fmtPct(hoveredSocialArc()!.pct) : '100 %' }}
+        </text>
+      </svg>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-8">
+      @for (arc of socialDonutArcs(); track arc.code) {
+      <div
+        class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-slate-50"
+        (mouseenter)="hoveredSocialArcCode.set(arc.code)" (mouseleave)="hoveredSocialArcCode.set(null)">
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="h-2.5 w-2.5 shrink-0 rounded-xs" [style.background-color]="arc.color"></span>
+          <span class="truncate font-medium text-slate-800" [title]="arc.label">{{ arc.label }}</span>
+        </span>
+        <span class="shrink-0   font-semibold text-slate-900 tabular-nums">
+          {{ fmtCompact(arc.amount) }} · {{ fmtPct(arc.pct) }}
+        </span>
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <section app-social-financing-panel aria-label="Financement de la protection sociale"
+    class="block rounded-xl bg-slate-50  p-5"></section>
+</div>

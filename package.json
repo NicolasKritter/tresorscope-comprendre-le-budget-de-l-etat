@@ -1,0 +1,50 @@
+{
+  "name": "tresorscope_comprendre-le-budget-de-l-etat",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "dev": "cross-env ng serve --port=3000 --host=0.0.0.0 --allowed-hosts=localhost --allowed-hosts=127.0.0.1 ${DISABLE_HMR:+--live-reload=false}",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "lint": "ng lint",
+    "serve:ssr:app": "node dist/app/server/server.mjs"
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/cdk": "^22.3.3",
+    "@angular/common": "^22.3.3",
+    "@angular/compiler": "^22.3.3",
+    "@angular/core": "^22.3.3",
+    "@angular/forms": "^22.3.3",
+    "@angular/material": "^22.3.3",
+    "@angular/platform-browser": "^22.3.3",
+    "@angular/platform-server": "^22.3.3",
+    "@angular/router": "^22.3.3",
+    "@angular/ssr": "^22.3.1",
+    "express": "^5.1.0",
+    "motion": "^12.23.24",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.3",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "@tailwindcss/postcss": "^4.1.12",
+    "@types/express": "^5.0.1",
+    "@types/node": "^26.6.12",
+    "angular-eslint": "22.8.0",
+    "cross-env": "^10.1.0",
+    "eslint": "^10.16.0",
+    "jsdom": "^27.0.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.1.12",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "^4.0.0"
+  }
+}

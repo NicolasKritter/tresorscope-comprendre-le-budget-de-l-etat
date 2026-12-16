@@ -1,0 +1,89 @@
+<div class="min-h-screen bg-white text-blue-400 flex flex-col">
+  <app-top-bar (importClick)="importModal.open()" />
+
+  @if (storageNotices.message(); as notice) {
+  <div role="alert"
+    class="mx-auto mt-4 flex w-full max-w-[1440px] items-start gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-6 lg:mx-8 xl:mx-auto">
+    <mat-icon class="text-[20px]! leading-none! text-amber-600">warning_amber</mat-icon>
+    <p class="min-w-0 flex-1">{{ notice }}</p>
+    <button type="button" (click)="storageNotices.dismiss()" aria-label="Fermer l’avertissement"
+      class="text-amber-700 hover:text-amber-900">
+      <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+    </button>
+  </div>
+  }
+
+  <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    @if (budget.isLoading()) {
+    <!-- Loading Skeleton matching Cockpit layout -->
+    <div class="space-y-6" aria-busy="true" aria-label="Chargement des données budgétaires">
+      <div class="h-16 animate-pulse rounded-xl bg-white"></div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="h-28 animate-pulse rounded-xl bg-white"></div>
+        <div class="h-28 animate-pulse rounded-xl bg-white"></div>
+        <div class="h-28 animate-pulse rounded-xl bg-white"></div>
+        <div class="h-28 animate-pulse rounded-xl bg-white"></div>
+      </div>
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="h-80 animate-pulse rounded-xl bg-white lg:col-span-7"></div>
+        <div class="h-80 animate-pulse rounded-xl bg-white lg:col-span-5"></div>
+      </div>
+    </div>
+    } @else if (budget.loadError(); as err) {
+    <div class="rounded-xl bg-red-50 p-6 text-sm text-red-900">
+      <div class="flex items-center gap-2 font-bold">
+        <mat-icon class="text-[20px]! leading-none! text-red-600">error_outline</mat-icon>
+        <span>Erreur de chargement des données</span>
+      </div>
+      <p class="mt-2">{{ err }}</p>
+      <button type="button" (click)="budget.initialize()"
+        class="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+        Réessayer le chargement
+      </button>
+    </div>
+    } @else {
+    <router-outlet />
+    }
+  </main>
+
+  <footer class="border-t  bg-white py-4">
+    <div
+      class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-xs text-slate-500 sm:px-6 lg:px-8">
+      <span>
+        TrésorScope · Données open source PLF (Budget de l’État) & Comptes de la protection sociale (DREES) · Budget
+        Total Consolidé
+      </span>
+      <span class="  tabular-nums">
+        {{ budget.availableYears().length }} exercice(s) PLF · {{ budget.socialProtectionYears().length }} exercice(s)
+        DREES · Stockage local
+      </span>
+    </div>
+  </footer>
+
+  <!-- Gamification Unlock Toast -->
+  @if (gamification.toastNotification(); as toast) {
+  <div role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-xl bg-blue-700 p-4 text-white shadow-lg">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-slate-950">
+      <mat-icon>emoji_events</mat-icon>
+    </span>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold">{{ toast.title }}</span>
+        <span class="  text-xs font-bold text-amber-400">+{{ toast.xp }} XP</span>
+      </div>
+      <p class="mt-0.5 text-xs text-slate-300">{{ toast.detail }}</p>
+    </div>
+    <button type="button" (click)="gamification.dismissToast()" aria-label="Fermer la notification"
+      class="text-slate-400 hover:text-white">
+      <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+    </button>
+  </div>
+  }
+
+  @if (importModal.isOpen()) {
+  @defer (on immediate) {
+  <app-csv-import-modal (closed)="importModal.close()" />
+  }
+  }
+</div>
