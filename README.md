@@ -1,43 +1,51 @@
 # TrésorScope — cockpit du budget de l'État
 
-Interactive cockpit to explore France's State budget (receipts, expenditures, social-protection accounts) from official open data (data.gouv.fr), with a simulator: change the budget and see the effect on the deficit. The UI is in French.
+TrésorScope est une application interactive pour comprendre le budget de l'État : recettes, dépenses et comptes de la protection sociale. On y explore les chiffres, et un simulateur permet de modifier le budget pour voir l'effet sur le déficit. L'interface est en français.
 
-## Run it
+## Sources des données
 
-Requires Node and [pnpm](https://pnpm.io).
+Les données utilisées proviennent uniquement de données publiques officielles, comme celles publiées sur [budget.gouv.fr](https://www.budget.gouv.fr) et [data.gouv.fr](https://www.data.gouv.fr). Aucune donnée de tiers n'est utilisée.
+
+Il s'agit d'une version 1 du projet : les données et les fonctionnalités sont susceptibles d'évoluer.
+
+## Lancer l'application
+
+Il faut Node.js et [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
-pnpm dev          # dev server on http://localhost:3000 (DISABLE_HMR=1 disables live reload)
-pnpm test         # Vitest; one file: pnpm test --include src/app/shared/ui/formatters.spec.ts
+pnpm dev          # serveur de dev sur http://localhost:3000 (DISABLE_HMR=1 désactive le rechargement à chaud)
+pnpm test         # Vitest ; un seul fichier : pnpm test --include src/app/shared/ui/formatters.spec.ts
 pnpm lint
-pnpm build        # production build (SSR)
+pnpm build        # build de production (SSR)
 pnpm serve:ssr:app
 ```
 
-`GEMINI_API_KEY` in `.env.example` comes from the AI Studio scaffold; nothing in the code calls Gemini yet.
+Puis ouvrir [http://localhost:3000](http://localhost:3000) dans un navigateur.
 
-## How the code is organised
+`GEMINI_API_KEY` dans `.env.example` vient du squelette AI Studio ; rien dans le code n'appelle Gemini pour l'instant.
 
-Angular 21, standalone components, signals, `OnPush`, Tailwind 4. Angular Router serves four lazy-loaded routes: cockpit, explorer, challenges (which hosts the simulator) and sources.
+## Organisation du code
 
-| Layer | Where | Rule |
+Angular 21, composants standalone, signals, `OnPush`, Tailwind 4. Le routeur Angular sert quatre routes chargées à la demande : cockpit, explorer, challenges (qui héberge le simulateur) et sources.
+
+| Couche | Emplacement | Règle |
 |---|---|---|
-| Infrastructure | `src/app/core/` — `layout/top-bar`, `storage/` (`idb-storage`, `local-json-storage`, `storage-notices`) | Global app shell and browser persistence only. |
-| Shared domain | `src/app/shared/domain/` — `models/`, `budget.store`, `budget-summaries/`, `pib-input`, `social-financing` | Cross-domain entities and pure math. No Angular, signals or DOM in the summaries. Plain arrays in, results out. Unit-tested. |
-| Shared UI | `src/app/shared/ui/` — `chart-geometry/`, `formatters`, `social-financing-panel` | Reusable UI primitives, SVG/canvas geometry and number formatting. |
-| Vertical slices | `src/app/domains/` — `cockpit/`, `explorer/`, `challenges/` (incl. `gamification.store`, simulator `logic/`), `sources-import/` (incl. CSV `logic/`) | One `*.page.ts` per slice with `ui/` components and pure `logic/`; templates, UI state (selection, hover, expansion) and thin handlers. |
+| Infrastructure | `src/app/core/` — `layout/top-bar`, `storage/` (`idb-storage`, `local-json-storage`, `storage-notices`) | Coquille globale de l'application et persistance navigateur uniquement. |
+| Domaine partagé | `src/app/shared/domain/` — `models/`, `budget.store`, `budget-summaries/`, `pib-input`, `social-financing` | Entités transverses et calculs purs. Pas d'Angular, de signals ni de DOM dans les `budget-summaries`. Tableaux simples en entrée, résultats en sortie. Testé unitairement. |
+| UI partagée | `src/app/shared/ui/` — `chart-geometry/`, `formatters`, `social-financing-panel` | Primitives d'interface réutilisables, géométrie SVG/canvas et formatage des nombres. |
+| Tranches verticales | `src/app/domains/` — `cockpit/`, `explorer/`, `challenges/` (dont `gamification.store` et le `logic/` du simulateur), `sources-import/` (dont le `logic/` des CSV) | Un `*.page.ts` par tranche, avec des composants `ui/` et un `logic/` pur ; templates, état d'interface (sélection, survol, dépliage) et gestionnaires légers. |
 
-Data: three bundled CSVs in `public/assets/aistudio/` (PLF25 receipts, PLF25 expenses by destination, social-protection accounts). Users can import more years from the UI.
+Données : trois CSV embarqués dans `public/assets/aistudio/` (recettes PLF25, dépenses PLF25 par destination, comptes de la protection sociale). L'utilisateur peut importer d'autres années depuis l'interface.
 
-## Persistence
+## Persistance
 
-Everything is browser-only and guarded for SSR.
+Tout se passe dans le navigateur et est protégé pour le rendu côté serveur (SSR).
 
-- Imported year datasets: IndexedDB (`tresorscope_budget_db`).
-- GDP (PIB) per year: localStorage `tresorscope_pib_by_year_v1`. Gamification: `tresorscope_gamification_v1`. Bump the version suffix when the stored shape changes.
-- Storage is best-effort: when a write fails (quota, private mode) the app keeps working in memory and shows a warning banner.
+- Jeux de données importés par année : IndexedDB (`tresorscope_budget_db`).
+- PIB par année : localStorage `tresorscope_pib_by_year_v1`. Gamification : `tresorscope_gamification_v1`. Incrémenter le suffixe de version quand la forme des données stockées change.
+- La persistance est best-effort : en cas d'échec d'écriture (quota, navigation privée), l'application continue de fonctionner en mémoire et affiche un bandeau d'avertissement.
 
-## Number formats
+## Formats de nombres
 
-Use `src/app/shared/ui/formatters.ts` for all display and parsing of amounts and percentages. `parseFlexibleDecimal` accepts `2973.4`, `2 973,4`, `1.234,56` and `1,234.56`.
+Utiliser `src/app/shared/ui/formatters.ts` pour tout affichage et toute lecture de montants et de pourcentages. `parseFlexibleDecimal` accepte `2973.4`, `2 973,4`, `1.234,56` et `1,234.56`.
