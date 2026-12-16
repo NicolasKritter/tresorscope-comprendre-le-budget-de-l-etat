@@ -1,0 +1,1 @@
+import{z as Wg}from"./main-OEW44KVZ.js";var i=1e9;function d(r){return r&&r>0?String(Math.round(r/i*10)/10):``}function u(r){let t=r.trim();if(!t)return{kind:`clear`};let n=Wg(t);return n!==null&&n>0?{kind:`set`,eur:n*i}:{kind:`ignore`}}export{u as n,d as t};
