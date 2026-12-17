@@ -2,6 +2,8 @@
 
 TrésorScope est une application interactive pour comprendre le budget de l'État : recettes, dépenses et comptes de la protection sociale. On y explore les chiffres, et un simulateur permet de modifier le budget pour voir l'effet sur le déficit. L'interface est en français.
 
+Lien de l'application live : [TrésorScope Cockpit du budget de l'État](https://nicolaskritter.github.io/tresorscope-comprendre-le-budget-de-l-etat/cockpit)
+
 ## Sources des données
 
 Les données utilisées proviennent uniquement de données publiques officielles, comme celles publiées sur [budget.gouv.fr](https://www.budget.gouv.fr) et [data.gouv.fr](https://www.data.gouv.fr). Aucune donnée de tiers n'est utilisée.
