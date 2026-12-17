@@ -32,7 +32,7 @@
               "src/styles.css"
             ],
             "server": "src/main.server.ts",
-            "outputMode": "server",
+            "outputMode": "static",
             "ssr": {
               "entry": "src/server.ts"
             }
@@ -83,6 +83,12 @@
               "src/**/*.ts",
               "src/**/*.html"
             ]
+          }
+        },
+        "deploy": {
+          "builder": "angular-cli-ghpages:deploy",
+            "options": {
+               "baseHref": "/tresorscope-comprendre-le-budget-de-l-etat/"
           }
         }
       }

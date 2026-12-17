@@ -42,10 +42,10 @@ import {
 
 
 
-const BUNDLED_RECETTES_URL = '/assets/aistudio/plf25-recettes-du-budget-general_576d7932.csv';
-const BUNDLED_DEPENSES_URL = '/assets/aistudio/plf25-depenses-2025-selon-destination_4c2b21fe.csv';
-const BUNDLED_PROTECTION_SOCIALE_URL = '/assets/aistudio/comptes-protection-sociale_d0d2b1f1.csv';
-const BUNDLED_SOCIAL_FINANCING_URL = '/assets/aistudio/recette-asso-2024.csv';
+const BUNDLED_RECETTES_URL = 'assets/aistudio/plf25-recettes-du-budget-general_576d7932.csv';
+const BUNDLED_DEPENSES_URL = 'assets/aistudio/plf25-depenses-2025-selon-destination_4c2b21fe.csv';
+const BUNDLED_PROTECTION_SOCIALE_URL = 'assets/aistudio/comptes-protection-sociale_d0d2b1f1.csv';
+const BUNDLED_SOCIAL_FINANCING_URL = 'assets/aistudio/recette-asso-2024.csv';
 const BUNDLED_SOCIAL_FINANCING_YEAR = 2024;
 const PIB_STORAGE_KEY = 'tresorscope_pib_by_year_v1';
 
@@ -316,7 +316,7 @@ export class BudgetStore {
               depenses: depenses.length > 0 ? depenses : existing.depenses
             });
           } else {
-            map.set(up.year, {...up, recettes, depenses});
+            map.set(up.year, { ...up, recettes, depenses });
           }
         }
       }
