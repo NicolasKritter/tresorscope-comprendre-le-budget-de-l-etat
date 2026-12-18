@@ -40,13 +40,13 @@
         <p class="mt-1 text-xs text-slate-600">
           Prestations sociales tous régimes (Sécurité sociale, retraites complémentaires, chômage, mutuelles, aides
           sociales). Combiné avec le PLF dans le Budget Total Consolidé après neutralisation de la part État (<span
-            class=" font-semibold text-amber-800">S13111</span>).
+            class="font-semibold text-amber-800">S13111</span>).
         </p>
       </div>
 
       <button type="button" (click)="importModal.open()"
         class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap">
-        <mat-icon class="text-[16px]! leading-none!">upload_file</mat-icon>
+        <mat-icon >upload_file</mat-icon>
         <span>Mettre à jour DREES</span>
       </button>
     </div>
@@ -145,7 +145,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <div class="flex items-center gap-2.5">
-            <span class=" text-2xl font-bold text-blue-400 tabular-nums">
+            <span class="text-2xl font-bold text-blue-400 tabular-nums">
               PLF {{ comp.year }}
             </span>
             <span class="text-xs font-semibold text-slate-500">
@@ -221,11 +221,11 @@
               (keydown.enter)="savePib(comp.year)" placeholder="ex : 2973"
               [attr.aria-label]="'PIB en milliards d euros pour ' + comp.year"
               class="h-8 w-28 rounded-md bg-white px-2.5 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-            <span class=" text-xs text-slate-500">Md€</span>
+            <span class="text-xs text-slate-500">Md€</span>
           </div>
           <button type="button" (click)="savePib(comp.year)"
             class="inline-flex h-8 items-center gap-1 rounded-md bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-slate-800">
-            <mat-icon class="leading-none!">check</mat-icon>
+            <mat-icon>check</mat-icon>
             <span>Enregistrer PIB</span>
           </button>
         </div>
@@ -240,8 +240,8 @@
       Schémas CSV reconnus & gabarits prêts à tester
     </h2>
     <p class="mt-1 text-xs text-slate-600">
-      Les fichiers PLF (Budget de l’État) utilisent le séparateur <code class=" ">;</code> et les comptes de la
-      protection sociale (DREES) utilisent le séparateur <code class=" ">,</code> avec montants en M€.
+      Les fichiers PLF (Budget de l’État) utilisent le séparateur <code >;</code> et les comptes de la
+      protection sociale (DREES) utilisent le séparateur <code >,</code> avec montants en M€.
       Vous pouvez aussi télécharger un jeu de test PLF 2026 pour expérimenter le comparateur pluriannuel.
     </p>
 
@@ -251,7 +251,7 @@
           <h3 class="text-sm font-bold text-slate-900">1. CSV Recettes PLF</h3>
           <button type="button" (click)="downloadSample('recettes', 2026)"
             class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100">
-            <mat-icon class="text-[15px]! leading-none!">download</mat-icon>
+            <mat-icon >download</mat-icon>
             <span>Gabarit 2026</span>
           </button>
         </div>
@@ -264,7 +264,7 @@
           <h3 class="text-sm font-bold text-slate-900">2. CSV Dépenses PLF</h3>
           <button type="button" (click)="downloadSample('depenses', 2026)"
             class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100">
-            <mat-icon class="text-[15px]! leading-none!">download</mat-icon>
+            <mat-icon >download</mat-icon>
             <span>Gabarit 2026</span>
           </button>
         </div>
@@ -275,7 +275,7 @@
       <div class="rounded-xl bg-teal-50/30 p-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-slate-900">3. Protection sociale (DREES)</h3>
-          <span class=" text-xs font-semibold text-teal-800">En M€</span>
+          <span class="text-xs font-semibold text-teal-800">En M€</span>
         </div>
         <pre
           class="mt-3 overflow-x-auto rounded-lg bg-blue-700 p-3   text-xs text-slate-100">annee,ps_niveau,ps_code,ps_libelle,si_niveau,si_code,si_libelle,val,Risque,sous-risque,Secteur institutionnel,Nom régime</pre>
@@ -284,7 +284,7 @@
       <div class="rounded-xl bg-teal-50/30 p-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-slate-900">4. Financement protection sociale</h3>
-          <span class=" text-xs font-semibold text-teal-800">En Md€</span>
+          <span class="text-xs font-semibold text-teal-800">En Md€</span>
         </div>
         <pre class="mt-3 overflow-x-auto rounded-lg bg-blue-700 p-3   text-xs text-slate-100">nom;valeur;</pre>
         <p class="mt-2 text-xs text-slate-600">Pas de colonne année : l’année est demandée à l’import.</p>

@@ -86,6 +86,7 @@ An inner radius is the outer radius minus the padding. `rounded-full` is for sta
 ### Icons
 - Material Icons, 18px by default (set in the base layer), in the text color of their role. Icons never carry their own colors, except the red and green semantic ones.
 - Keep an icon only when it adds meaning. Use a dot for categories that need color.
+- Never resize a `mat-icon` with `text-[Npx]!` / `leading-none!` overrides: Material fixes the icon box, so a smaller glyph ends up off-centre. Use the 18px default, or change the size in the base layer of `src/styles.css` (width, height, font-size and line-height together).
 
 ### Motion
 - Transition color, background, opacity and transform only, 120 to 180ms, with `--ease-out-soft`.

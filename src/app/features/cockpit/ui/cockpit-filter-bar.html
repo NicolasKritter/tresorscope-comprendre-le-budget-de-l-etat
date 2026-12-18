@@ -55,7 +55,7 @@
         (focus)="startEditCockpitPib()" (input)="onCockpitPibInput($event)" (blur)="commitCockpitPib()"
         (keydown.enter)="commitCockpitPib()" placeholder="Entrer Md€"
         class="h-6 w-20 rounded-md bg-white px-1.5 text-right   text-xs font-bold text-slate-900 tabular-nums lining-nums focus:outline-2 focus:outline-blue-600" />
-      <span class=" text-xs font-medium text-slate-500">Md€</span>
+      <span class="text-xs font-medium text-slate-500">Md€</span>
     </div>
 
     <button type="button" (click)="toggleRd()"
@@ -63,7 +63,7 @@
       [class.bg-blue-50]="budget.excludeRemboursements()" [class.text-blue-900]="budget.excludeRemboursements()"
       [class.bg-white]="!budget.excludeRemboursements()" [class.text-slate-700]="!budget.excludeRemboursements()"
       title="Les remboursements et dégrèvements d'impôts (mission RD) gonflent artificiellement les montants bruts. Les exclure révèle le budget réel des politiques publiques.">
-      <mat-icon class="text-[16px]! leading-none!">
+      <mat-icon >
         {{ budget.excludeRemboursements() ? 'check_box' : 'check_box_outline_blank' }}
       </mat-icon>
       <span>Hors remboursements (RD · {{ fmtCompact(budget.rdTotals().cp) }})</span>
@@ -99,7 +99,7 @@
         <strong class="font-semibold text-slate-900">Périmètres distingués :</strong>
         PLF {{ budget.selectedYear() }} (État) et Protection sociale (DREES {{
         budget.socialProtectionSummary().referenceYear }}) sont consolidés en neutralisant le doublon
-        <span class=" ">S13111</span>.
+        <span >S13111</span>.
       </span>
     </p>
     <button type="button" (click)="isMethodologyExpanded.set(!isMethodologyExpanded())"
@@ -119,7 +119,7 @@
           <strong class="font-semibold text-slate-900">Protection sociale (DREES {{
             budget.socialProtectionSummary().referenceYear }})</strong> est intégrée ci-dessous dans le
           <strong class="font-semibold text-slate-900">Budget Total Consolidé</strong> en neutralisant la part déjà
-          financée par l’État (<span class=" ">S13111</span>).
+          financée par l’État (<span >S13111</span>).
         </p>
         @if (budget.socialProtectionSummary().hasData) {
         <a routerLink="/explorer" (click)="openSocialExplorer()"

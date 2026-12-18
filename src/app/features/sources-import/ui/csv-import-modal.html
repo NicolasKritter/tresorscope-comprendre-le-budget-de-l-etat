@@ -18,11 +18,11 @@
     <!-- Body -->
     <div class="max-h-[75vh] space-y-4 overflow-y-auto p-6">
       <p class="text-xs leading-relaxed text-slate-600">
-        Déposez un fichier CSV officiel PLF (séparateur <code class=" font-semibold text-slate-800">;</code> :
+        Déposez un fichier CSV officiel PLF (séparateur <code class="font-semibold text-slate-800">;</code> :
         <strong>Recettes</strong> ou <strong>Dépenses</strong>) ou un fichier <strong>Comptes de la protection sociale
-          DREES</strong> (séparateur <code class=" font-semibold text-slate-800">,</code>)
+          DREES</strong> (séparateur <code class="font-semibold text-slate-800">,</code>)
         ou un fichier de <strong>financement de la protection sociale</strong> (<code
-          class=" font-semibold text-slate-800">nom;valeur</code>, en Md€).
+          class="font-semibold text-slate-800">nom;valeur</code>, en Md€).
         L’exercice (année) est détecté automatiquement, sauf pour le financement : vous devrez le saisir.
       </p>
 
@@ -31,7 +31,7 @@
         (drop)="onDrop($event)"
         class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 p-7 text-center transition-colors"
         [class.bg-blue-50/50]="isDragging()" [class.bg-slate-50]="!isDragging()">
-        <mat-icon class="text-[32px]! leading-none! text-slate-400">cloud_upload</mat-icon>
+        <mat-icon class="text-slate-400">cloud_upload</mat-icon>
         <span class="mt-2 text-sm font-semibold text-blue-400">
           Cliquez pour choisir un fichier CSV ou glissez-le ici
         </span>
@@ -47,7 +47,7 @@
       @if (preview.errors.length > 0) {
       <div class="rounded-xl bg-red-50 p-4 text-xs text-red-600">
         <div class="flex items-center gap-2 font-bold">
-          <mat-icon class=" text-red-600">error_outline</mat-icon>
+          <mat-icon class="text-red-600">error_outline</mat-icon>
           <span>Erreur de lecture ({{ selectedFileName() }})</span>
         </div>
         <ul class="mt-1.5 list-disc pl-5 space-y-1">
@@ -73,7 +73,7 @@
               }}
             </span>
           </div>
-          <span class=" text-xs font-semibold text-slate-900">
+          <span class="text-xs font-semibold text-slate-900">
             {{ selectedFileName() }}
           </span>
         </div>
@@ -149,14 +149,14 @@
                   <input [id]="'import-pib-' + yr" type="text" inputmode="decimal" [value]="pibDrafts()[yr] ?? ''"
                     (input)="onPibInput(yr, $event)" [placeholder]="yr === 2025 ? '2973' : 'ex : 3050'"
                     class="h-8 w-28 rounded-md bg-white px-2.5 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-                  <span class=" text-xs font-medium text-slate-500">Md€</span>
+                  <span class="text-xs font-medium text-slate-500">Md€</span>
                 </div>
               </div>
               @if (pibPreviewByYear()[yr]?.error; as pibErr) {
               <p class="text-xs font-medium text-red-600">{{ pibErr }}</p>
               } @else if (pibPreviewByYear()[yr]?.share; as pctStr) {
               <p class="text-xs text-slate-600 tabular-nums">
-                Volume du fichier pour {{ yr }} : <strong class=" text-blue-400">{{ pctStr }}</strong> du PIB
+                Volume du fichier pour {{ yr }} : <strong class="text-blue-400">{{ pctStr }}</strong> du PIB
                 saisi.
               </p>
               }
@@ -185,7 +185,7 @@
 
       <button type="button" [disabled]="!canConfirmImport() || isImporting()" (click)="confirmImport()"
         class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
-        <mat-icon class="text-[16px]! leading-none!">save_alt</mat-icon>
+        <mat-icon >save_alt</mat-icon>
         <span>{{ isImporting() ? 'Importation...' : 'Enregistrer et activer l’exercice' }}</span>
       </button>
     </div>

@@ -15,7 +15,7 @@
     </div>
     <button type="button" (click)="importModal.open()"
       class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100">
-      <mat-icon class="text-[16px]! leading-none!">add_circle_outline</mat-icon>
+      <mat-icon >add_circle_outline</mat-icon>
       <span>Ajouter une année</span>
     </button>
   </div>
@@ -26,12 +26,12 @@
     <div class="rounded-lg bg-slate-50/60 p-3">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
-          <span class=" font-bold text-slate-900">{{ row.year }}</span>
-          <span class=" text-xs text-slate-500 tabular-nums">
+          <span class="font-bold text-slate-900">{{ row.year }}</span>
+          <span class="text-xs text-slate-500 tabular-nums">
             {{ row.pibEur ? 'PIB ' + fmtCompact(row.pibEur) : 'PIB non renseigné' }}
           </span>
         </div>
-        <span class=" font-bold tabular-nums" [class.text-red-600]="row.deficit < 0"
+        <span class="font-bold tabular-nums" [class.text-red-600]="row.deficit < 0"
           [class.text-slate-800]="row.deficit >= 0">
           @if (row.hasRecettes && row.hasDepenses) {
           Solde {{ fmtSigned(row.deficit) }}
@@ -140,7 +140,7 @@
       [class.hover:bg-slate-50]="budget.selectedBudgetType() !== tb">
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <span class=" text-xs font-bold text-slate-900">{{ tb }}</span>
+          <span class="text-xs font-bold text-slate-900">{{ tb }}</span>
           <span class="truncate text-xs font-semibold text-slate-800">
             {{ budgetTypeInfo[tb].shortLabel }}
           </span>

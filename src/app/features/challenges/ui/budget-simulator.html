@@ -63,7 +63,7 @@
             (focus)="startEditSimPib()" (input)="onSimPibInput($event)" (blur)="commitSimPib()"
             (keydown.enter)="commitSimPib()" placeholder="Entrer Md€"
             class="h-6 w-20 rounded-md  bg-white px-1.5 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-          <span class=" text-xs font-medium text-slate-500">Md€</span>
+          <span class="text-xs font-medium text-slate-500">Md€</span>
         </div>
 
         <!-- Exclure RD Toggle -->
@@ -72,7 +72,7 @@
           [class.bg-blue-50]="budget.excludeRemboursements()" [class.text-blue-900]="budget.excludeRemboursements()"
           [class.bg-white]="!budget.excludeRemboursements()" [class.text-slate-700]="!budget.excludeRemboursements()"
           title="Exclure les Remboursements & Dégrèvements (RD) des deux côtés pour isoler le budget réel, ou les inclure pour agir aussi sur les crédits d'impôt.">
-          <mat-icon class="text-[16px]! leading-none!">
+          <mat-icon >
             {{ budget.excludeRemboursements() ? 'check_box' : 'check_box_outline_blank' }}
           </mat-icon>
           <span>Exclure RD</span>
@@ -81,7 +81,7 @@
         <!-- Global Reset -->
         <button type="button" (click)="resetAll()" [disabled]="totalModifiedCount() === 0"
           class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45">
-          <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+          <mat-icon >restart_alt</mat-icon>
           <span>Réinitialiser ({{ totalModifiedCount() }})</span>
         </button>
       </div>
@@ -96,11 +96,11 @@
           <mat-icon>payments</mat-icon>
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-          <span class=" text-2xl font-bold tracking-tight text-blue-400 tabular-nums">
+          <span class="text-2xl font-bold tracking-tight text-blue-400 tabular-nums">
             {{ fmtCompact(simSummary().netReceipts) }}
           </span>
           @if (simSummary().receiptsPctPib; as recPib) {
-          <span class=" text-xs font-bold text-blue-400 tabular-nums">
+          <span class="text-xs font-bold text-blue-400 tabular-nums">
             {{ fmtPct(recPib, 1) }} PIB
           </span>
           }
@@ -124,14 +124,14 @@
       <div class="rounded-xl bg-slate-50/70 p-4">
         <div class="flex items-center justify-between text-xs font-medium text-slate-500">
           <span>Dépenses simulées (BG)</span>
-          <mat-icon class=" text-slate-700">account_balance_wallet</mat-icon>
+          <mat-icon class="text-slate-700">account_balance_wallet</mat-icon>
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-          <span class=" text-2xl font-bold tracking-tight text-blue-400 tabular-nums">
+          <span class="text-2xl font-bold tracking-tight text-blue-400 tabular-nums">
             {{ fmtCompact(simSummary().expenses) }}
           </span>
           @if (simSummary().expensesPctPib; as expPib) {
-          <span class=" text-xs font-bold text-slate-700 tabular-nums">
+          <span class="text-xs font-bold text-slate-700 tabular-nums">
             {{ fmtPct(expPib, 1) }} PIB
           </span>
           }
@@ -160,12 +160,12 @@
           </mat-icon>
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-          <span class=" text-2xl font-bold tracking-tight tabular-nums"
+          <span class="text-2xl font-bold tracking-tight tabular-nums"
             [class.text-slate-800]="simSummary().balance >= 0" [class.text-red-600]="simSummary().balance < 0">
             {{ fmtSigned(simSummary().balance) }}
           </span>
           @if (simSummary().balancePctPib !== null) {
-          <span class=" text-sm font-bold tabular-nums" [class.text-slate-800]="simSummary().balance >= 0"
+          <span class="text-sm font-bold tabular-nums" [class.text-slate-800]="simSummary().balance >= 0"
             [class.text-red-600]="simSummary().balance < 0">
             {{ fmtSignedPct2(simSummary().balancePctPib!) }} PIB
           </span>
@@ -244,7 +244,7 @@
       <div>
         <div class="flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-700">Recettes nettes · Base vs Sim.</span>
-          <span class=" text-slate-600 tabular-nums">
+          <span class="text-slate-600 tabular-nums">
             {{ fmtCompact(simSummary().baseNetReceipts) }} → <strong class="text-blue-400">{{
               fmtCompact(simSummary().netReceipts) }}</strong>
           </span>
@@ -263,7 +263,7 @@
       <div>
         <div class="flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-700">Dépenses BG · Base vs Sim.</span>
-          <span class=" text-slate-600 tabular-nums">
+          <span class="text-slate-600 tabular-nums">
             {{ fmtCompact(simSummary().baseExpenses) }} → <strong class="text-blue-400">{{
               fmtCompact(simSummary().expenses) }}</strong>
           </span>
@@ -283,7 +283,7 @@
         @if (simSummary().pibEur !== null) {
         <div class="flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-700">Déficit / PIB · Base vs Sim.</span>
-          <span class=" text-slate-600 tabular-nums">
+          <span class="text-slate-600 tabular-nums">
             {{ fmtSignedPct2(simSummary().baseBalancePctPib!) }} →
             <strong [class.text-slate-800]="simSummary().balance >= 0" [class.text-red-600]="simSummary().balance < 0">
               {{ fmtSignedPct2(simSummary().balancePctPib!) }}
@@ -301,7 +301,7 @@
           </div>
           <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
             <span>Base grise · Simulation couleur</span>
-            <span class=" ">Repère 3,0 % PIB</span>
+            <span >Repère 3,0 % PIB</span>
           </div>
         </div>
         } @else {
@@ -317,11 +317,11 @@
     <div class="mt-4 rounded-xl bg-slate-50/80 p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-xs font-bold text-blue-400">
-          <mat-icon class="text-[17px]! leading-none!">layers</mat-icon>
+          <mat-icon >layers</mat-icon>
           <span>Projection du Budget Total Consolidé (État PLF + Protection sociale DREES {{ simSummary().socialYear
             }})</span>
         </div>
-        <span class=" text-xs text-slate-500 tabular-nums">
+        <span class="text-xs text-slate-500 tabular-nums">
           Doublon État S13111 neutralisé : −{{ fmtCompact(simSummary().simEtatOverlap) }}
         </span>
       </div>
@@ -427,10 +427,10 @@
             [class.bg-blue-700]="activeWorkbenchTab() === 'depenses'"
             [class.text-white]="activeWorkbenchTab() === 'depenses'"
             [class.text-slate-600]="activeWorkbenchTab() !== 'depenses'">
-            <mat-icon class="text-[16px]! leading-none!">account_tree</mat-icon>
+            <mat-icon >account_tree</mat-icon>
             <span>Dépenses PLF ({{ missionNodes().length }} missions)</span>
             @if (modifiedMissionsCount() > 0) {
-            <span class=" text-xs" [class.text-amber-300]="activeWorkbenchTab() === 'depenses'"
+            <span class="text-xs" [class.text-amber-300]="activeWorkbenchTab() === 'depenses'"
               [class.text-blue-400]="activeWorkbenchTab() !== 'depenses'">
               · {{ modifiedMissionsCount() }} modif.
             </span>
@@ -442,10 +442,10 @@
             [class.bg-blue-700]="activeWorkbenchTab() === 'recettes'"
             [class.text-white]="activeWorkbenchTab() === 'recettes'"
             [class.text-slate-600]="activeWorkbenchTab() !== 'recettes'">
-            <mat-icon class="text-[16px]! leading-none!">receipt_long</mat-icon>
+            <mat-icon >receipt_long</mat-icon>
             <span>Recettes PLF ({{ receiptLines().length }} lignes)</span>
             @if (modifiedReceiptsCount() > 0) {
-            <span class=" text-xs" [class.text-amber-300]="activeWorkbenchTab() === 'recettes'"
+            <span class="text-xs" [class.text-amber-300]="activeWorkbenchTab() === 'recettes'"
               [class.text-blue-400]="activeWorkbenchTab() !== 'recettes'">
               · {{ modifiedReceiptsCount() }} modif.
             </span>
@@ -458,10 +458,10 @@
             [class.bg-teal-700]="activeWorkbenchTab() === 'protection_sociale'"
             [class.text-white]="activeWorkbenchTab() === 'protection_sociale'"
             [class.text-slate-600]="activeWorkbenchTab() !== 'protection_sociale'">
-            <mat-icon class="text-[16px]! leading-none!">health_and_safety</mat-icon>
+            <mat-icon >health_and_safety</mat-icon>
             <span>Protection sociale ({{ socialRiskNodes().length }} risques)</span>
             @if (modifiedSocialRisksCount() > 0) {
-            <span class=" text-xs" [class.text-amber-200]="activeWorkbenchTab() === 'protection_sociale'"
+            <span class="text-xs" [class.text-amber-200]="activeWorkbenchTab() === 'protection_sociale'"
               [class.text-teal-700]="activeWorkbenchTab() !== 'protection_sociale'">
               · {{ modifiedSocialRisksCount() }} modif.
             </span>
@@ -474,7 +474,7 @@
             [class.bg-blue-700]="activeWorkbenchTab() === 'changes'"
             [class.text-white]="activeWorkbenchTab() === 'changes'"
             [class.text-slate-600]="activeWorkbenchTab() !== 'changes'">
-            <mat-icon class="text-[16px]! leading-none!">checklist</mat-icon>
+            <mat-icon >checklist</mat-icon>
             <span>Leviers modifiés ({{ totalModifiedCount() }})</span>
           </button>
         </div>
@@ -500,7 +500,7 @@
             class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
             [class.bg-blue-50]="onlyModifiedFilter()" [class.text-blue-900]="onlyModifiedFilter()"
             [class.bg-white]="!onlyModifiedFilter()" [class.text-slate-600]="!onlyModifiedFilter()">
-            <mat-icon class="text-[15px]! leading-none!">
+            <mat-icon >
               {{ onlyModifiedFilter() ? 'check_box' : 'check_box_outline_blank' }}
             </mat-icon>
             <span>Modifiés uniquement</span>
@@ -645,7 +645,7 @@
           </button>
           <p class="text-xs text-slate-600">
             Comptes DREES {{ simSummary().socialYear }} · La part État (<span
-              class=" font-semibold text-amber-800">S13111</span>) est ajustée proportionnellement et déduite
+              class="font-semibold text-amber-800">S13111</span>) est ajustée proportionnellement et déduite
             du total consolidé pour éviter les doubles comptes avec le PLF. Dépliez un risque pour ajuster ses
             sous-risques, fonctions et prestations.
           </p>
@@ -695,14 +695,14 @@
                 <button type="button" (click)="toggleMission(m.code)"
                   [attr.aria-label]="'Déplier les programmes de ' + m.label"
                   class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-slate-500 hover:bg-slate-100 hover:text-blue-400">
-                  <mat-icon class="text-[16px]! leading-none! transition-transform"
+                  <mat-icon class="transition-transform"
                     [class.rotate-90]="isMissionExpanded(m.code)">
                     chevron_right
                   </mat-icon>
                 </button>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-baseline gap-2">
-                    <span class=" text-xs font-bold text-blue-400">{{ m.code }}</span>
+                    <span class="text-xs font-bold text-blue-400">{{ m.code }}</span>
                     <button type="button" (click)="toggleMission(m.code)"
                       class="text-left text-sm font-semibold text-blue-400 hover:text-blue-400">
                       {{ m.label }}
@@ -759,7 +759,7 @@
                   (input)="onMissionAmountInput(m, $event)" (blur)="endEdit('m-amt:' + m.code)"
                   [attr.aria-label]="'Montant simulé pour ' + m.label"
                   class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+                <span class="text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
               </div>
             </td>
 
@@ -777,7 +777,7 @@
               <button type="button" [disabled]="!m.isModified" (click)="resetMission(m)"
                 title="Rétablir la mission au niveau voté"
                 class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
-                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+                <mat-icon >restart_alt</mat-icon>
               </button>
             </td>
           </tr>
@@ -801,7 +801,7 @@
                 }
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-baseline gap-2">
-                    <span class=" text-xs font-semibold text-slate-500">
+                    <span class="text-xs font-semibold text-slate-500">
                       Prog. {{ p.code }}
                     </span>
                     @if (p.natureRows.length > 1) {
@@ -857,7 +857,7 @@
                   (input)="onProgrammeAmountInput(p, $event)" (blur)="endEdit('p-amt:' + p.key)"
                   [attr.aria-label]="'Montant simulé pour programme ' + p.label"
                   class="h-7 w-24 rounded-md bg-white px-2 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+                <span class="text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
               </div>
             </td>
 
@@ -887,7 +887,7 @@
             <td class="py-2 pl-20 pr-3">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold text-slate-800">{{ nr.bucket.natureLabel }}</span>
-                <span class=" text-xs text-slate-400">({{ fmtPct(nr.shareInProgPct) }})</span>
+                <span class="text-xs text-slate-400">({{ fmtPct(nr.shareInProgPct) }})</span>
               </div>
             </td>
 
@@ -921,7 +921,7 @@
                   (input)="onBucketAmountInput(nr.bucket, $event)" (blur)="endEdit('b-amt:' + nr.bucket.key)"
                   [attr.aria-label]="'Montant simulé pour ' + nr.bucket.natureLabel"
                   class="h-7 w-24 rounded-md bg-white px-2 text-right   text-xs font-semibold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+                <span class="text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
               </div>
             </td>
 
@@ -1016,7 +1016,7 @@
                   (input)="onTitreAmountInput(t, $event)" (blur)="endEdit('t-amt:' + t.natureCode)"
                   [attr.aria-label]="'Montant simulé pour ' + t.label"
                   class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+                <span class="text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
               </div>
             </td>
 
@@ -1034,7 +1034,7 @@
               <button type="button" [disabled]="!t.isModified" (click)="resetTitre(t)"
                 title="Rétablir ce titre au niveau voté"
                 class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
-                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+                <mat-icon >restart_alt</mat-icon>
               </button>
             </td>
           </tr>
@@ -1064,7 +1064,7 @@
           @if (cat.isModified) {
           <button type="button" (click)="resetReceiptCategory(cat)" title="Rétablir la catégorie"
             class="text-slate-400 hover:text-blue-400">
-            <mat-icon class="text-[15px]! leading-none!">restart_alt</mat-icon>
+            <mat-icon >restart_alt</mat-icon>
           </button>
           }
         </div>
@@ -1085,7 +1085,7 @@
           <input type="range" min="-50" max="50" step="1" [value]="clampPct(cat.deltaPct, -50, 50)"
             (input)="onReceiptCategorySlider(cat, $event)" [attr.aria-label]="'Curseur global pour ' + cat.label"
             class="w-full accent-blue-700" />
-          <span class=" text-xs text-slate-500 tabular-nums whitespace-nowrap">
+          <span class="text-xs text-slate-500 tabular-nums whitespace-nowrap">
             Base {{ fmtCompact(cat.baseAmount) }}
           </span>
         </div>
@@ -1113,7 +1113,7 @@
           <tr class="transition-colors hover:bg-slate-50/80" [class.bg-blue-50/30]="item.isModified">
             <td class="py-3 pl-5 pr-3">
               <div class="flex flex-wrap items-baseline gap-2">
-                <span class=" text-xs font-semibold text-slate-500">{{ item.row.code }}</span>
+                <span class="text-xs font-semibold text-slate-500">{{ item.row.code }}</span>
                 <span class="text-xs font-semibold text-blue-400">{{ item.row.label }}</span>
               </div>
               <div class="mt-0.5 text-xs text-slate-500">
@@ -1154,7 +1154,7 @@
                   (input)="onReceiptAmountInput(item, $event)" (blur)="endEdit('r-amt:' + item.key)"
                   [attr.aria-label]="'Montant simulé pour ' + item.row.label"
                   class="h-8 w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:outline-2 focus:outline-blue-600" />
-                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+                <span class="text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
               </div>
             </td>
 
@@ -1173,7 +1173,7 @@
               <button type="button" [disabled]="!item.isModified" (click)="resetReceiptLine(item)"
                 title="Rétablir cette ligne au niveau voté"
                 class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
-                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+                <mat-icon >restart_alt</mat-icon>
               </button>
             </td>
           </tr>
@@ -1217,7 +1217,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
           <div class="min-w-0">
             <div class="truncate font-semibold text-blue-400" [title]="line.label">{{ line.label }}</div>
-            <div class=" text-xs text-slate-500 tabular-nums">
+            <div class="text-xs text-slate-500 tabular-nums">
               Base {{ fmtCompact(line.baseAmount) }}
               @if (line.isModified) { · {{ fmtSignedPct(line.deltaPct) }} }
               @if (line.includesEtat) { · <span class="text-amber-700">neutralisé en consolidé</span> }
@@ -1232,7 +1232,7 @@
             <span class="w-7 text-left   text-xs text-slate-500">{{ unitLabel() }}</span>
             <button type="button" [disabled]="!line.isModified" (click)="resetFinancingLine(line)" title="Rétablir"
               class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-25 disabled:pointer-events-none">
-              <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+              <mat-icon >restart_alt</mat-icon>
             </button>
           </div>
         </div>
@@ -1269,7 +1269,7 @@
                   [attr.aria-label]="'Déplier le détail de ' + risk.label"
                   [attr.aria-expanded]="isSocialExpanded(risk.code)"
                   class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-slate-500 hover:bg-slate-100 hover:text-blue-400">
-                  <mat-icon class="text-[16px]! leading-none! transition-transform"
+                  <mat-icon class="transition-transform"
                     [class.rotate-90]="isSocialExpanded(risk.code) || searchQuery().trim() !== ''">
                     chevron_right
                   </mat-icon>
@@ -1280,7 +1280,7 @@
                 }
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-baseline gap-2">
-                    <span class=" text-xs font-bold text-slate-500">{{ risk.code }}</span>
+                    <span class="text-xs font-bold text-slate-500">{{ risk.code }}</span>
                     @if (risk.children.length > 0) {
                     <button type="button" (click)="toggleSocial(risk.code)"
                       class="text-left font-semibold text-blue-400 hover:text-teal-700"
@@ -1293,7 +1293,7 @@
                       {{ risk.label }}
                     </span>
                     }
-                    <span class=" text-xs text-slate-500">
+                    <span class="text-xs text-slate-500">
                       ({{ fmtPct(risk.sharePct) }}{{ risk.depth > 0 ? ' du parent' : '' }})
                     </span>
                   </div>
@@ -1346,7 +1346,7 @@
                   [attr.aria-label]="'Montant simulé pour ' + risk.label" [class.h-8]="risk.depth === 0"
                   [class.h-7]="risk.depth > 0"
                   class="w-24 rounded-md bg-white px-2 text-right   text-xs font-bold text-blue-400 tabular-nums focus:border-teal-600 focus:outline-none" />
-                <span class=" text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
+                <span class="text-xs text-slate-500 w-7 text-left">{{ unitLabel() }}</span>
               </div>
             </td>
 
@@ -1364,7 +1364,7 @@
               <button type="button" [disabled]="!risk.isModified" (click)="resetSocialRisk(risk)"
                 title="Rétablir au niveau constaté"
                 class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
-                <mat-icon class="text-[16px]! leading-none!">restart_alt</mat-icon>
+                <mat-icon >restart_alt</mat-icon>
               </button>
             </td>
           </tr>
@@ -1385,7 +1385,7 @@
     @if (totalModifiedCount() === 0) {
     <div class="p-12 text-center">
       <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-        <mat-icon class="text-[24px]! leading-none!">tune</mat-icon>
+        <mat-icon >tune</mat-icon>
       </span>
       <h3 class="mt-3 text-base font-semibold tracking-tight text-slate-900">
         Aucun levier modifié pour l’instant
@@ -1419,7 +1419,7 @@
           <h3 class="text-sm font-bold text-slate-900">
             Recettes PLF modifiées ({{ modifiedReceiptLines().length }})
           </h3>
-          <span class=" text-xs font-semibold text-blue-400 tabular-nums">
+          <span class="text-xs font-semibold text-blue-400 tabular-nums">
             {{ fmtSigned(simSummary().receiptsDelta) }}
           </span>
         </div>
@@ -1430,18 +1430,18 @@
           <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
             <div class="min-w-0">
               <div class="font-semibold text-blue-400 truncate">{{ item.row.label }}</div>
-              <div class=" text-xs text-slate-500 tabular-nums">
+              <div class="text-xs text-slate-500 tabular-nums">
                 {{ fmtCompact(item.baseAmount) }} → {{ fmtCompact(item.simAmount) }} ({{ fmtSignedPct(item.deltaPct) }})
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <span class=" font-bold tabular-nums" [class.text-slate-800]="soldeImpact > 0"
+              <span class="font-bold tabular-nums" [class.text-slate-800]="soldeImpact > 0"
                 [class.text-red-600]="soldeImpact < 0">
                 {{ fmtSigned(soldeImpact) }}
               </span>
               <button type="button" (click)="resetReceiptLine(item)" title="Rétablir"
                 class="text-slate-400 hover:text-blue-400">
-                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+                <mat-icon >close</mat-icon>
               </button>
             </div>
           </div>
@@ -1457,7 +1457,7 @@
           <h3 class="text-sm font-bold text-slate-900">
             Missions PLF modifiées ({{ modifiedMissionsList().length }})
           </h3>
-          <span class=" text-xs font-semibold text-blue-400 tabular-nums">
+          <span class="text-xs font-semibold text-blue-400 tabular-nums">
             {{ fmtSigned(simSummary().expensesDelta) }}
           </span>
         </div>
@@ -1467,21 +1467,21 @@
           <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
             <div class="min-w-0">
               <div class="font-semibold text-blue-400 truncate">
-                <span class=" text-blue-400 mr-1">{{ m.code }}</span>
+                <span class="text-blue-400 mr-1">{{ m.code }}</span>
                 {{ m.label }}
               </div>
-              <div class=" text-xs text-slate-500 tabular-nums">
+              <div class="text-xs text-slate-500 tabular-nums">
                 {{ fmtCompact(m.baseCp) }} → {{ fmtCompact(m.simCp) }} ({{ fmtSignedPct(m.deltaPct) }})
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <span class=" font-bold tabular-nums" [class.text-slate-800]="m.deltaEur < 0"
+              <span class="font-bold tabular-nums" [class.text-slate-800]="m.deltaEur < 0"
                 [class.text-red-600]="m.deltaEur > 0">
                 {{ fmtSigned(m.deltaEur) }}
               </span>
               <button type="button" (click)="resetMission(m)" title="Rétablir"
                 class="text-slate-400 hover:text-blue-400">
-                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+                <mat-icon >close</mat-icon>
               </button>
             </div>
           </div>
@@ -1497,7 +1497,7 @@
           <h3 class="text-sm font-bold text-slate-900">
             Protection sociale modifiée ({{ modifiedSocialRisksList().length }})
           </h3>
-          <span class=" text-xs font-semibold text-teal-800 tabular-nums">
+          <span class="text-xs font-semibold text-teal-800 tabular-nums">
             {{ fmtSigned(simSummary().socialDelta) }}
           </span>
         </div>
@@ -1507,18 +1507,18 @@
           <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
             <div class="min-w-0">
               <div class="font-semibold text-blue-400 truncate">{{ r.label }}</div>
-              <div class=" text-xs text-slate-500 tabular-nums">
+              <div class="text-xs text-slate-500 tabular-nums">
                 {{ fmtCompact(r.baseAmount) }} → {{ fmtCompact(r.simAmount) }} ({{ fmtSignedPct(r.deltaPct) }})
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <span class=" font-bold tabular-nums" [class.text-slate-800]="r.deltaEur < 0"
+              <span class="font-bold tabular-nums" [class.text-slate-800]="r.deltaEur < 0"
                 [class.text-red-600]="r.deltaEur > 0">
                 {{ fmtSigned(r.deltaEur) }}
               </span>
               <button type="button" (click)="resetSocialRisk(r)" title="Rétablir"
                 class="text-slate-400 hover:text-blue-400">
-                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+                <mat-icon >close</mat-icon>
               </button>
             </div>
           </div>
@@ -1534,7 +1534,7 @@
           <h3 class="text-sm font-bold text-slate-900">
             Financement protection sociale modifié ({{ modifiedFinancingLines().length }})
           </h3>
-          <span class=" text-xs font-semibold text-teal-800 tabular-nums">
+          <span class="text-xs font-semibold text-teal-800 tabular-nums">
             {{ fmtSigned(simSummary().financingDelta) }}
           </span>
         </div>
@@ -1543,16 +1543,16 @@
           <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
             <div class="min-w-0">
               <div class="truncate font-semibold text-blue-400">{{ l.label }}</div>
-              <div class=" text-xs text-slate-500 tabular-nums">
+              <div class="text-xs text-slate-500 tabular-nums">
                 {{ fmtCompact(l.baseAmount) }} → {{ fmtCompact(l.simAmount) }} ({{ fmtSignedPct(l.deltaPct) }})
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <span class=" font-bold tabular-nums" [class.text-slate-800]="l.deltaEur > 0"
+              <span class="font-bold tabular-nums" [class.text-slate-800]="l.deltaEur > 0"
                 [class.text-red-600]="l.deltaEur < 0">{{ fmtSigned(l.deltaEur) }}</span>
               <button type="button" (click)="resetFinancingLine(l)" title="Rétablir"
                 class="text-slate-400 hover:text-blue-400">
-                <mat-icon class="text-[16px]! leading-none!">close</mat-icon>
+                <mat-icon >close</mat-icon>
               </button>
             </div>
           </div>
