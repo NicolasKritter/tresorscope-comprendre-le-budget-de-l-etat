@@ -1,8 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { BudgetStorage } from '../../core/storage/idb-storage';
-import { LocalJsonStorage } from '../../core/storage/local-json-storage';
-import { parseCsv } from '../../features/sources-import/logic/csv-parser';
+import { BudgetSource } from './budget-source';
 import {
   compareYears,
   consolidateBudget
@@ -33,30 +31,19 @@ import {
 import type { ParsedCsvResult, SocialFinancingDatasetEntry, YearBudgetDataset } from './models/dataset';
 import type { BudgetScope, ExpenseRow } from './models/expenses';
 import type { ReceiptCategoryType, ReceiptRow } from './models/receipts';
-import {
-  parseSocialFinancingCsv,
-  pickSocialFinancingEntry,
-  summarizeSocialFinancing
-} from './social-financing';
+import { DEFAULT_PIB_2025_EUR, hydrateBudgetState } from './hydrate-datasets';
+import { pickSocialFinancingEntry, summarizeSocialFinancing } from './social-financing';
 
 
 
 
-const BUNDLED_RECETTES_URL = 'assets/aistudio/plf25-recettes-du-budget-general_576d7932.csv';
-const BUNDLED_DEPENSES_URL = 'assets/aistudio/plf25-depenses-2025-selon-destination_4c2b21fe.csv';
-const BUNDLED_PROTECTION_SOCIALE_URL = 'assets/aistudio/comptes-protection-sociale_d0d2b1f1.csv';
-const BUNDLED_SOCIAL_FINANCING_URL = 'assets/aistudio/recette-asso-2024.csv';
-const BUNDLED_SOCIAL_FINANCING_YEAR = 2024;
-const PIB_STORAGE_KEY = 'tresorscope_pib_by_year_v1';
-
-export const DEFAULT_PIB_2025_EUR = 2_973_000_000_000;
+export { DEFAULT_PIB_2025_EUR };
 
 @Injectable({
   providedIn: 'root'
 })
 export class BudgetStore {
-  private readonly storage = inject(BudgetStorage);
-  private readonly localStorage = inject(LocalJsonStorage);
+  private readonly source = inject(BudgetSource);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly datasets = signal<Map<number, YearBudgetDataset>>(new Map());
@@ -211,121 +198,18 @@ export class BudgetStore {
     this.loadError.set(null);
 
     try {
-      const [recRes, depRes, spRes, sfRes, uploadedList] = await Promise.all([
-        fetch(BUNDLED_RECETTES_URL),
-        fetch(BUNDLED_DEPENSES_URL),
-        fetch(BUNDLED_PROTECTION_SOCIALE_URL),
-        fetch(BUNDLED_SOCIAL_FINANCING_URL),
-        this.storage.loadUploadedDatasets()
+      const [raw, uploaded] = await Promise.all([
+        this.source.fetchBundled(),
+        this.source.loadUploadedDatasets()
       ]);
+      const state = hydrateBudgetState(raw, uploaded, this.source.loadPibMap());
 
-      if (!recRes.ok || !depRes.ok) {
-        throw new Error('Impossible de charger les fichiers CSV officiels PLF 2025.');
-      }
-
-      const [recText, depText, spText] = await Promise.all([
-        recRes.text(),
-        depRes.text(),
-        spRes.ok ? spRes.text() : Promise.resolve('')
-      ]);
-      const parsedRec = parseCsv(recText);
-      const parsedDep = parseCsv(depText);
-      const parsedSp = spText ? parseCsv(spText) : null;
-      const sfText = sfRes.ok ? await sfRes.text() : '';
-      const sfMap = new Map<number, SocialFinancingDatasetEntry>();
-      const bundledRows = parseSocialFinancingCsv(sfText, BUNDLED_SOCIAL_FINANCING_YEAR);
-      this.bundledSocialFinancing =
-        bundledRows.length > 0
-          ? {
-            year: BUNDLED_SOCIAL_FINANCING_YEAR,
-            sourceType: 'bundled',
-            fileName: 'recette-asso-2024.csv',
-            rows: bundledRows
-          }
-          : null;
-      if (this.bundledSocialFinancing) sfMap.set(BUNDLED_SOCIAL_FINANCING_YEAR, this.bundledSocialFinancing);
-
-      const map = new Map<number, YearBudgetDataset>();
-      const year2025: YearBudgetDataset = {
-        year: 2025,
-        sourceType: 'bundled',
-        recettesFileName: 'plf25-recettes-du-budget-general.csv',
-        depensesFileName: 'plf25-depenses-2025-selon-destination.csv',
-        recettes: parsedRec.recettes ?? [],
-        depenses: parsedDep.depenses ?? []
-      };
-      map.set(2025, year2025);
-
-      const spMap = new Map<number, SocialProtectionDatasetEntry>();
-      if (parsedSp && parsedSp.errors.length === 0 && parsedSp.protectionSociale?.length) {
-        for (const yr of parsedSp.detectedYears) {
-          const rowsForYear = parsedSp.protectionSociale.filter((r) => r.year === yr);
-          if (rowsForYear.length > 0) {
-            spMap.set(yr, {
-              year: yr,
-              sourceType: 'bundled',
-              fileName: 'comptes-protection-sociale.csv',
-              rows: rowsForYear
-            });
-          }
-        }
-      }
-
-      const nextPibMap: Record<number, number> = {
-        2025: DEFAULT_PIB_2025_EUR,
-        ...this.loadStoredPibMap()
-      };
-
-      for (const up of uploadedList) {
-        // Stored records may be malformed or tampered with: ignore anything that
-        // does not have the minimum expected shape instead of breaking loading.
-        if (!up || typeof up !== 'object' || !Number.isInteger(up.year)) continue;
-        const recettes = Array.isArray(up.recettes) ? up.recettes : [];
-        const depenses = Array.isArray(up.depenses) ? up.depenses : [];
-        const protectionSociale = Array.isArray(up.protectionSociale) ? up.protectionSociale : [];
-        const socialFinancing = Array.isArray(up.socialFinancing) ? up.socialFinancing : [];
-
-        if (typeof up.pibEur === 'number' && Number.isFinite(up.pibEur) && up.pibEur > 0 && !(up.year in nextPibMap)) {
-          nextPibMap[up.year] = up.pibEur;
-        }
-        if (protectionSociale.length > 0) {
-          spMap.set(up.year, {
-            year: up.year,
-            sourceType: 'uploaded',
-            fileName: up.protectionSocialeFileName || `protection-sociale-${up.year}.csv`,
-            updatedAt: up.protectionSocialeUpdatedAt,
-            rows: protectionSociale
-          });
-        }
-        if (socialFinancing.length > 0) {
-          sfMap.set(up.year, {
-            year: up.year,
-            sourceType: 'uploaded',
-            fileName: up.socialFinancingFileName || `financement-ps-${up.year}.csv`,
-            updatedAt: up.socialFinancingUpdatedAt,
-            rows: socialFinancing
-          });
-        }
-        if (recettes.length > 0 || depenses.length > 0) {
-          const existing = map.get(up.year);
-          if (existing && existing.sourceType === 'bundled') {
-            map.set(up.year, {
-              ...existing,
-              ...up,
-              recettes: recettes.length > 0 ? recettes : existing.recettes,
-              depenses: depenses.length > 0 ? depenses : existing.depenses
-            });
-          } else {
-            map.set(up.year, { ...up, recettes, depenses });
-          }
-        }
-      }
-
-      this.pibByYear.set(nextPibMap);
-      this.socialProtectionByYear.set(spMap);
-      this.socialFinancingByYear.set(sfMap);
-      this.datasets.set(map);
-      if (!map.has(this.selectedYear())) {
+      this.bundledSocialFinancing = state.bundledSocialFinancing;
+      this.pibByYear.set(state.pibByYear);
+      this.socialProtectionByYear.set(state.socialProtectionByYear);
+      this.socialFinancingByYear.set(state.socialFinancingByYear);
+      this.datasets.set(state.datasets);
+      if (!state.datasets.has(this.selectedYear())) {
         this.selectedYear.set(2025);
       }
     } catch (err) {
@@ -376,8 +260,8 @@ export class BudgetStore {
         sfMap.set(year, entry);
         // Keep the stored dataset lean: never copy the bundled CSV rows into IndexedDB.
         const keep = existing?.sourceType === 'uploaded' ? existing : undefined;
-        const prior = keep ?? (await this.storage.loadUploadedDatasets()).find((d) => d.year === year);
-        await this.storage.saveDataset({
+        const prior = keep ?? (await this.source.loadUploadedDatasets()).find((d) => d.year === year);
+        await this.source.saveDataset({
           ...(prior ?? { year, sourceType: 'uploaded' as const, recettes: [], depenses: [] }),
           pibEur: resolvedPib ?? prior?.pibEur,
           ...this.financingFields(entry)
@@ -412,7 +296,7 @@ export class BudgetStore {
         if (existing) {
           map.set(year, nextDataset);
         }
-        await this.storage.saveDataset(nextDataset);
+        await this.source.saveDataset(nextDataset);
         continue;
       }
 
@@ -446,11 +330,11 @@ export class BudgetStore {
       };
 
       map.set(year, nextDataset);
-      await this.storage.saveDataset(nextDataset);
+      await this.source.saveDataset(nextDataset);
     }
 
     this.pibByYear.set(nextPibMap);
-    this.saveStoredPibMap(nextPibMap);
+    this.source.savePibMap(nextPibMap);
     this.socialProtectionByYear.set(spMap);
     this.socialFinancingByYear.set(sfMap);
     this.datasets.set(map);
@@ -469,7 +353,7 @@ export class BudgetStore {
       delete nextPibMap[year];
     }
     this.pibByYear.set(nextPibMap);
-    this.saveStoredPibMap(nextPibMap);
+    this.source.savePibMap(nextPibMap);
 
     const existing = this.datasets().get(year);
     if (existing) {
@@ -481,7 +365,7 @@ export class BudgetStore {
       nextDatasets.set(year, updated);
       this.datasets.set(nextDatasets);
       if (existing.sourceType === 'uploaded') {
-        await this.storage.saveDataset(updated);
+        await this.source.saveDataset(updated);
       }
     }
   }
@@ -491,35 +375,6 @@ export class BudgetStore {
     const pib = this.pibByYear()[targetYear];
     if (!pib || pib <= 0) return null;
     return (amountEur / pib) * 100;
-  }
-
-  private loadStoredPibMap(): Record<number, number> {
-    return this.localStorage.read(
-      PIB_STORAGE_KEY,
-      (raw) => {
-        const result: Record<number, number> = {};
-        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return result;
-        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-          const yr = Number(k);
-          if (
-            Number.isInteger(yr) &&
-            yr >= 1990 &&
-            yr <= 2100 &&
-            typeof v === 'number' &&
-            Number.isFinite(v) &&
-            v > 0
-          ) {
-            result[yr] = v;
-          }
-        }
-        return result;
-      },
-      () => ({})
-    );
-  }
-
-  private saveStoredPibMap(map: Record<number, number>): void {
-    this.localStorage.write(PIB_STORAGE_KEY, map);
   }
 
   private financingFields(
@@ -542,22 +397,22 @@ export class BudgetStore {
     if (this.bundledSocialFinancing?.year === year) next.set(year, this.bundledSocialFinancing);
     this.socialFinancingByYear.set(next);
 
-    const stored = (await this.storage.loadUploadedDatasets()).find((d) => d.year === year);
+    const stored = (await this.source.loadUploadedDatasets()).find((d) => d.year === year);
     if (!stored) return;
     const { socialFinancing, socialFinancingFileName, socialFinancingUpdatedAt, ...rest } = stored;
     void socialFinancing;
     void socialFinancingFileName;
     void socialFinancingUpdatedAt;
     const isEmpty = rest.recettes.length === 0 && rest.depenses.length === 0 && !rest.protectionSociale?.length;
-    if (isEmpty) await this.storage.deleteDataset(year);
-    else await this.storage.saveDataset(rest);
+    if (isEmpty) await this.source.deleteDataset(year);
+    else await this.source.saveDataset(rest);
   }
 
   async removeUploadedYear(year: number): Promise<void> {
     const current = this.datasets().get(year);
     if (!current || current.sourceType === 'bundled') return;
 
-    await this.storage.deleteDataset(year);
+    await this.source.deleteDataset(year);
     const map = new Map(this.datasets());
     map.delete(year);
     this.datasets.set(map);
@@ -572,7 +427,7 @@ export class BudgetStore {
     const nextPibMap = { ...this.pibByYear() };
     delete nextPibMap[year];
     this.pibByYear.set(nextPibMap);
-    this.saveStoredPibMap(nextPibMap);
+    this.source.savePibMap(nextPibMap);
 
     if (this.selectedYear() === year) {
       const years = this.availableYears();
