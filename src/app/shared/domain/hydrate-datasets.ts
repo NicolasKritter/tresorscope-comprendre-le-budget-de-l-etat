@@ -124,6 +124,15 @@ export function hydrateBudgetState(
         map.set(up.year, {
           ...existing,
           ...up,
+          // An explicit `undefined` in a stored record must not erase the bundled file name.
+          recettesFileName:
+            recettes.length > 0
+              ? up.recettesFileName || `recettes-${up.year}.csv`
+              : existing.recettesFileName,
+          depensesFileName:
+            depenses.length > 0
+              ? up.depensesFileName || `depenses-${up.year}.csv`
+              : existing.depensesFileName,
           recettes: recettes.length > 0 ? recettes : existing.recettes,
           depenses: depenses.length > 0 ? depenses : existing.depenses
         });

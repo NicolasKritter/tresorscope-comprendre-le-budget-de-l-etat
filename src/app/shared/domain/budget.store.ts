@@ -283,7 +283,7 @@ export class BudgetStore {
         });
         const nextDataset: YearBudgetDataset = {
           year,
-          sourceType: existing?.sourceType === 'bundled' && year === 2025 ? 'bundled' : 'uploaded',
+          sourceType: existing?.sourceType === 'bundled' ? 'bundled' : 'uploaded',
           pibEur: resolvedPib,
           recettesFileName: existing?.recettesFileName,
           depensesFileName: existing?.depensesFileName,
@@ -314,7 +314,7 @@ export class BudgetStore {
 
       const nextDataset: YearBudgetDataset = {
         year,
-        sourceType: existing?.sourceType === 'bundled' && year === 2025 ? 'bundled' : 'uploaded',
+        sourceType: existing?.sourceType === 'bundled' ? 'bundled' : 'uploaded',
         pibEur: resolvedPib,
         recettesFileName:
           parsed.kind === 'recettes' ? fileName : existing?.recettesFileName,
