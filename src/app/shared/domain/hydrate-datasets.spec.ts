@@ -15,7 +15,9 @@ const RAW: RawBundledSources = {
   recettes: read('plf25-recettes-du-budget-general_576d7932.csv'),
   depenses: read('plf25-depenses-2025-selon-destination_4c2b21fe.csv'),
   protectionSociale: read('comptes-protection-sociale_d0d2b1f1.csv'),
-  socialFinancing: read('recette-asso-2024.csv')
+  socialFinancing: read('recette-asso-2024.csv'),
+  recettes2024: read('plf-2024-recettes-du-budget-general.csv'),
+  depenses2024: read('plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature.csv')
 };
 
 const upload = (over: Partial<YearBudgetDataset> & { year: number }): YearBudgetDataset => ({
@@ -35,7 +37,7 @@ describe('hydrateBudgetState', () => {
     expect(s.socialProtectionByYear.size).toBeGreaterThan(0);
     expect(s.socialFinancingByYear.get(BUNDLED_SOCIAL_FINANCING_YEAR)?.sourceType).toBe('bundled');
     expect(s.bundledSocialFinancing).toBe(s.socialFinancingByYear.get(BUNDLED_SOCIAL_FINANCING_YEAR));
-    expect(s.pibByYear).toEqual({ 2025: DEFAULT_PIB_2025_EUR });
+    expect(s.pibByYear).toEqual({ 2024: 2_921_400_000_000, 2025: DEFAULT_PIB_2025_EUR });
   });
 
   it('tolerates missing optional files', () => {
@@ -58,7 +60,7 @@ describe('hydrateBudgetState', () => {
       [upload({ year: 2026, pibEur: 3e12, depenses: [{} as never] })],
       { 2025: 1, 2026: 2 }
     );
-    expect(s.pibByYear).toEqual({ 2025: 1, 2026: 2 });
+    expect(s.pibByYear).toEqual({ 2024: 2_921_400_000_000, 2025: 1, 2026: 2 });
   });
 
   it('merges an upload over the bundled year, keeping bundled rows for empty kinds', () => {
@@ -83,6 +85,14 @@ describe('hydrateBudgetState', () => {
   it('ignores malformed stored records without throwing', () => {
     const bad = [null, 'x', { year: 'nope' }, { year: 2031, recettes: 'oops', depenses: null }] as never[];
     const s = hydrateBudgetState(RAW, bad, {});
-    expect([...s.datasets.keys()]).toEqual([2025]);
+    expect([...s.datasets.keys()]).toEqual([2025, 2024]);
+  });
+
+  it('bundles a full 2024 year (recettes + dépenses)', () => {
+    const d = hydrateBudgetState(RAW, [], {}).datasets.get(2024);
+    expect(d?.sourceType).toBe('bundled');
+    expect(d?.recettes.length).toBeGreaterThan(100);
+    expect(d?.depenses.length).toBeGreaterThan(2000);
+    expect(d?.depenses.every((r) => r.year === 2024)).toBe(true);
   });
 });

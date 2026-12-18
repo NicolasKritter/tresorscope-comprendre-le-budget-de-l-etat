@@ -31,13 +31,13 @@ import {
 import type { ParsedCsvResult, SocialFinancingDatasetEntry, YearBudgetDataset } from './models/dataset';
 import type { BudgetScope, ExpenseRow } from './models/expenses';
 import type { ReceiptCategoryType, ReceiptRow } from './models/receipts';
-import { DEFAULT_PIB_2025_EUR, hydrateBudgetState } from './hydrate-datasets';
+import { DEFAULT_PIB_2024_EUR, DEFAULT_PIB_2025_EUR, hydrateBudgetState } from './hydrate-datasets';
 import { pickSocialFinancingEntry, summarizeSocialFinancing } from './social-financing';
 
 
 
 
-export { DEFAULT_PIB_2025_EUR };
+export { DEFAULT_PIB_2024_EUR, DEFAULT_PIB_2025_EUR };
 
 @Injectable({
   providedIn: 'root'
@@ -50,7 +50,10 @@ export class BudgetStore {
   readonly socialProtectionByYear = signal<Map<number, SocialProtectionDatasetEntry>>(new Map());
   readonly socialFinancingByYear = signal<Map<number, SocialFinancingDatasetEntry>>(new Map());
   private bundledSocialFinancing: SocialFinancingDatasetEntry | null = null;
-  readonly pibByYear = signal<Record<number, number>>({ 2025: DEFAULT_PIB_2025_EUR });
+  readonly pibByYear = signal<Record<number, number>>({
+    2024: DEFAULT_PIB_2024_EUR,
+    2025: DEFAULT_PIB_2025_EUR
+  });
   readonly isLoading = signal<boolean>(true);
   readonly loadError = signal<string | null>(null);
 

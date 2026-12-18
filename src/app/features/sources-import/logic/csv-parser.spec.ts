@@ -150,3 +150,25 @@ describe('core-csv-parser helpers', () => {
     expect(parseCsvNumeric('abc')).toBe(0);
   });
 });
+
+describe('parseCsv — dépenses nomenclature destination et nature (no year column)', () => {
+  const CSV = [
+    'Type Mission;Mission;Code Mission;Programme;Libellé Programme;Action;Libellé Action;Sous Action;Libellé SousAction;Catégorie;Code Titre;AE  PLF;CP PLF;AE Prev FDC/ADP;CP Prev FDC/ADP;Ministère',
+    'BG;Culture;CB;224.0;Soutien;07;Fonctions de soutien;;;31.0;3;76099174.0;74172725.0;0.0;1000000.0;Culture',
+    ''
+  ].join('\n');
+
+  it('parses using the year from the file name', () => {
+    const r = parseCsv(CSV, { fileName: 'plf-2024-depenses.csv' });
+    expect(r.errors).toEqual([]);
+    expect(r.detectedYears).toEqual([2024]);
+    expect(r.depenses?.[0]).toMatchObject({
+      year: 2024, typeBudget: 'BG', missionCode: 'CB', programmeCode: '224',
+      actionCode: '224-07', titre: 3, categorie: '31', ae: 76099174, cp: 74172725, ministereLabel: 'Culture'
+    });
+  });
+
+  it('fails clearly when no year is available', () => {
+    expect(parseCsv(CSV).errors.length).toBe(1);
+  });
+});

@@ -5,6 +5,7 @@ import type { SocialFinancingDatasetEntry, YearBudgetDataset } from './models/da
 import { parseSocialFinancingCsv } from './social-financing';
 
 export const DEFAULT_PIB_2025_EUR = 2_973_000_000_000;
+export const DEFAULT_PIB_2024_EUR = 2_921_400_000_000;
 export const BUNDLED_SOCIAL_FINANCING_YEAR = 2024;
 
 export interface HydratedBudgetState {
@@ -51,6 +52,21 @@ export function hydrateBudgetState(
     depenses: parsedDep.depenses ?? []
   });
 
+  if (raw.recettes2024 && raw.depenses2024) {
+    const rec24 = parseCsv(raw.recettes2024);
+    const dep24 = parseCsv(raw.depenses2024, { yearHint: 2024 });
+    if (rec24.errors.length === 0 && dep24.errors.length === 0) {
+      map.set(2024, {
+        year: 2024,
+        sourceType: 'bundled',
+        recettesFileName: 'plf-2024-recettes-du-budget-general.csv',
+        depensesFileName: 'plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature.csv',
+        recettes: rec24.recettes ?? [],
+        depenses: dep24.depenses ?? []
+      });
+    }
+  }
+
   const spMap = new Map<number, SocialProtectionDatasetEntry>();
   if (parsedSp && parsedSp.errors.length === 0 && parsedSp.protectionSociale?.length) {
     for (const yr of parsedSp.detectedYears) {
@@ -66,7 +82,11 @@ export function hydrateBudgetState(
     }
   }
 
-  const pibByYear: Record<number, number> = { 2025: DEFAULT_PIB_2025_EUR, ...storedPib };
+  const pibByYear: Record<number, number> = {
+    2024: DEFAULT_PIB_2024_EUR,
+    2025: DEFAULT_PIB_2025_EUR,
+    ...storedPib
+  };
 
   for (const up of uploaded) {
     // Stored records may be malformed or tampered with: ignore anything that

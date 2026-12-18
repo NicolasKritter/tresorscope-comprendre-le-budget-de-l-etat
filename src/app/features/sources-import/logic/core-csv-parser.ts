@@ -25,6 +25,8 @@ export interface CsvParseContext {
   rows: string[][];
   /** Normalised header row (see `normalizeHeaderRow`). */
   header: string[];
+  /** Exercice to use when the file itself has no year column (from the file name or the caller). */
+  yearHint?: number;
 }
 
 /** One supported CSV file type: how to recognise it, and how to parse it. */

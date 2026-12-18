@@ -4,7 +4,7 @@ import { parseCsv } from '../logic/csv-parser';
 import { MAX_CSV_BYTES, csvFailure } from '../logic/core-csv-parser';
 import { formatCount, formatEurCompact, formatPct, parseFlexibleDecimal } from '../../../shared/ui/formatters';
 import type { ParsedCsvResult } from '../../../shared/domain/models/dataset';
-import { BudgetStore, DEFAULT_PIB_2025_EUR } from '../../../shared/domain/budget.store';
+import { BudgetStore, DEFAULT_PIB_2024_EUR, DEFAULT_PIB_2025_EUR } from '../../../shared/domain/budget.store';
 import { GamificationStore } from '../../challenges/gamification.store';
 
 @Component({
@@ -176,14 +176,14 @@ export class CsvImportModal {
     // Ignore a stale read if another file was selected while this one was loading.
     if (sequence !== this.readSequence) return;
 
-    const parsed = parseCsv(text);
+    const parsed = parseCsv(text, { fileName: file.name });
     this.parsedPreview.set(parsed);
 
     if (parsed.errors.length === 0 && parsed.kind !== 'financement_ps') {
       const existingPibMap = this.budget.pibByYear();
       const nextDrafts: Record<number, string> = {};
       for (const yr of parsed.detectedYears) {
-        const known = existingPibMap[yr] ?? (yr === 2025 ? DEFAULT_PIB_2025_EUR : undefined);
+        const known = existingPibMap[yr] ?? (yr === 2025 ? DEFAULT_PIB_2025_EUR : yr === 2024 ? DEFAULT_PIB_2024_EUR : undefined);
         nextDrafts[yr] = known && known > 0 ? String(Math.round((known / 1_000_000_000) * 10) / 10) : '';
       }
       this.pibDrafts.set(nextDrafts);
