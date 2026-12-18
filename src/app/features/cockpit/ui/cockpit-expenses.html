@@ -193,14 +193,14 @@
             class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
             [class.bg-white]="titreChartMode() === 'bars'" [class.text-slate-900]="titreChartMode() === 'bars'"
             [class.text-slate-600]="titreChartMode() !== 'bars'" title="Barres proportionnelles">
-            <mat-icon class="text-[14px]! leading-none!">bar_chart</mat-icon>
+            <mat-icon>bar_chart</mat-icon>
             <span>Barres</span>
           </button>
           <button type="button" (click)="titreChartMode.set('donut')"
             class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
             [class.bg-white]="titreChartMode() === 'donut'" [class.text-slate-900]="titreChartMode() === 'donut'"
             [class.text-slate-600]="titreChartMode() !== 'donut'" title="Graphique en anneau (doughnut)">
-            <mat-icon class="text-[14px]! leading-none!">donut_large</mat-icon>
+            <mat-icon>donut_large</mat-icon>
             <span>Anneau</span>
           </button>
         </div>

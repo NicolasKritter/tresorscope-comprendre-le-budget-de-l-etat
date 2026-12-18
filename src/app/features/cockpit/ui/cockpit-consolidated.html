@@ -206,14 +206,14 @@
           class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
           [class.bg-white]="socialChartMode() === 'bars'" [class.text-slate-900]="socialChartMode() === 'bars'"
           [class.text-slate-600]="socialChartMode() !== 'bars'">
-          <mat-icon class="text-[14px]! leading-none!">bar_chart</mat-icon>
+          <mat-icon>bar_chart</mat-icon>
           <span>Barres</span>
         </button>
         <button type="button" (click)="socialChartMode.set('donut')"
           class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
           [class.bg-white]="socialChartMode() === 'donut'" [class.text-slate-900]="socialChartMode() === 'donut'"
           [class.text-slate-600]="socialChartMode() !== 'donut'">
-          <mat-icon class="text-[14px]! leading-none!">donut_large</mat-icon>
+          <mat-icon>donut_large</mat-icon>
           <span>Anneau</span>
         </button>
       </div>

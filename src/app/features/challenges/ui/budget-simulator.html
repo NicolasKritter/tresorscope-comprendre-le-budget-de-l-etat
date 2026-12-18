@@ -172,8 +172,7 @@
           }
         </div>
         <div class="mt-1 flex items-center gap-1.5 text-xs font-semibold">
-          <mat-icon class="text-[14px]! leading-none!"
-            [class.text-slate-800]="simSummary().balance >= 0 || simSummary().balanceImprovement > 1000"
+          <mat-icon [class.text-slate-800]="simSummary().balance >= 0 || simSummary().balanceImprovement > 1000"
             [class.text-red-600]="simSummary().balance < 0 && simSummary().balanceImprovement < -1000"
             [class.text-slate-500]="simSummary().balance < 0 && !hasSignificantDelta(simSummary().balanceImprovement)">
             {{
@@ -611,7 +610,7 @@
             class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
             [class.bg-blue-50]="showZeroReceipts()" [class.text-blue-900]="showZeroReceipts()"
             [class.bg-white]="!showZeroReceipts()" [class.text-slate-600]="!showZeroReceipts()">
-            <mat-icon class="text-[14px]! leading-none!">
+            <mat-icon>
               {{ showZeroReceipts() ? 'check_box' : 'check_box_outline_blank' }}
             </mat-icon>
             <span>Inclure lignes à 0 €</span>
@@ -793,8 +792,7 @@
                 <button type="button" (click)="toggleProgramme(p.key)"
                   [attr.aria-label]="'Déplier les natures et salaires/retraites du programme ' + p.label"
                   class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md  bg-white text-slate-500 hover:bg-slate-100 hover:text-blue-400">
-                  <mat-icon class="text-[14px]! leading-none! transition-transform"
-                    [class.rotate-90]="isProgrammeExpanded(p.key)">
+                  <mat-icon class="transition-transform" [class.rotate-90]="isProgrammeExpanded(p.key)">
                     chevron_right
                   </mat-icon>
                 </button>
@@ -877,7 +875,7 @@
               <button type="button" [disabled]="!p.isModified" (click)="resetProgramme(p)"
                 title="Rétablir le programme au niveau voté"
                 class="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
-                <mat-icon class="text-[14px]! leading-none!">restart_alt</mat-icon>
+                <mat-icon>restart_alt</mat-icon>
               </button>
             </td>
           </tr>
@@ -941,7 +939,7 @@
               <button type="button" [disabled]="!nr.isModified" (click)="resetBucket(nr.bucket)"
                 title="Rétablir cette nature au niveau voté"
                 class="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-400 disabled:opacity-25 disabled:pointer-events-none">
-                <mat-icon class="text-[14px]! leading-none!">restart_alt</mat-icon>
+                <mat-icon>restart_alt</mat-icon>
               </button>
             </td>
           </tr>
